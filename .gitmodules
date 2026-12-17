@@ -1,0 +1,4 @@
+[submodule "thirdparties/durable-subagents-pi-extension"]
+	path = thirdparties/durable-subagents-pi-extension
+	url = https://github.com/ghita/durable-subagents-pi-extension.git
+	branch = main
