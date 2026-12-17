@@ -2,3 +2,7 @@
 	path = thirdparties/durable-subagents-pi-extension
 	url = https://github.com/ghita/durable-subagents-pi-extension.git
 	branch = main
+[submodule "thirdparties/pi-durable-subagents"]
+	path = thirdparties/pi-durable-subagents
+	url = https://github.com/anasalqoyyum/pi-durable-subagents.git
+	branch = master
