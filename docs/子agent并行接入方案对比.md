@@ -109,6 +109,8 @@ flowchart TD
 
 ## 六、引用说明
 
+> 2026-12-17 评审更新：经源码级复核（含 ghita service.ts 与 anasalqoyyum runtime.ts），本文「先方式二后评估方式一」的路线已被修正。最终选型见 docs/子agent并行接入方案评审意见.md：方案三——统一 Harness + 自有适配层 + ghita Runtime + 自研 Workflow Core，分 P0 至 P4 五阶段推进。
+
 1. 本仓库子模块：thirdparties/durable-subagents-pi-extension（ghita，runtime 包文档 packages/pi-durable-subagents/README.md、宿主接口 openManagedAgentRuntime 示例）、thirdparties/pi-durable-subagents（anasalqoyyum，src 结构 state/runtime/reports/tools，pi-coding-agent 耦合 5 处：configuration.ts、extension.ts、models.ts、tools.ts、ui.ts）
 2. 版本事实：ghita package.json dependencies `@earendil-works/pi-durable: ^1.5.2`、Requirements 写明 Pi 1.5.2+；anasalqoyyum package.json `@earendil-works/pi-durable: ^1.0.0`、README 写明 Tested with pi 1.0.0 且 1.x 兼容更新可用
 3. 本工程现状：package.json 锁定 @earendil-works/pi-durable 1.1.0；lib/agent.mjs 的 text 辅助函数注释（1.1.0 发布版字段为 content）；lib/v3.mjs 的 BackgroundTask（现有后台子 Agent 机制）
