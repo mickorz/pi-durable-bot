@@ -1,6 +1,8 @@
 // HTTP 服务：静态页面、JSON 接口和 SSE 推送
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { join as pathJoin } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/chord/context";
 import { config, Delegations, Index, Meta, Notes, openAgent, Reminders } from "./lib/agent.mjs";
@@ -33,6 +35,7 @@ const staticAssets = {
 	"/style.css": { file: publicFile("style.css"), type: "text/css; charset=utf-8" },
 	"/app.js": { file: publicFile("app.js"), type: "text/javascript; charset=utf-8" },
 	"/v3.js": { file: publicFile("v3.js"), type: "text/javascript; charset=utf-8" },
+	"/failures.js": { file: publicFile("failures.js"), type: "text/javascript; charset=utf-8" },
 };
 
 class HttpError extends Error {
@@ -344,6 +347,20 @@ async function route(req, res) {
 			harness.snapshot(SkillsDoc, ctx),
 		]);
 		return sendJson(res, 200, { memory: publicMemory(memory), skills: publicSkills(skills), knowledge: knowledgeStatus() });
+	}
+	// 工具失败记录：读 data/tool-failures.jsonl，最新在前，供「失败记录」页面展示与复盘
+	if (method === "GET" && path === "/api/tool-failures") {
+		let failures = [];
+		try {
+			const raw = readFileSync(pathJoin(config.dataDir, "tool-failures.jsonl"), "utf8");
+			for (const line of raw.split("\n")) {
+				if (!line.trim()) continue;
+				try { failures.push(JSON.parse(line)); } catch { /* 跳过损坏行 */ }
+			}
+		} catch {
+			// 文件不存在 = 还没有失败记录
+		}
+		return sendJson(res, 200, { failures: failures.slice(-200).reverse() });
 	}
 	if (path === "/api/knowledge/search" && method === "GET") {
 		try {
