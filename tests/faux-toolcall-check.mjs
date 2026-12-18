@@ -1,7 +1,8 @@
 // 独立最小验证：faux 的 toolUse 轮在子会话是否触发 model_error（P5.2.1 排查用）
+import assert from "node:assert/strict";
 import { mkdtemp, rm, mkdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/chord/context";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
@@ -71,6 +72,7 @@ for (const entry of entries.items ?? []) {
 }
 
 const probe = await readFile(join(workspaceRoot, "xtemp/probe.md"), "utf8").catch(() => null);
-console.log("[CHK] 探针文件:", probe === null ? "不存在" : probe);
+assert.equal(probe, "durable-ok", "探针文件内容断言失败");
+console.log("[CHK] 探针文件内容断言通过");
 await harness.close(ctx);
 await rm(dir, { recursive: true, force: true });
