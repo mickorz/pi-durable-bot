@@ -18,6 +18,7 @@
     "@earendil-works/pi-ai": "1.8.0",
     "@earendil-works/pi-durable": "1.8.0",
     "@earendil-works/pi-schema": "1.8.0",
-    "@ghita-m/pi-durable-subagents": "1.1.0"
+    "@ghita-m/pi-durable-subagents": "1.1.0",
+    "@pi-agentic-workflow/core": "file:../pi-agentic-workflow/packages/core"
   }
 }
