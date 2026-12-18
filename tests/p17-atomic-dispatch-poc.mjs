@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/chord/context";
 import { test } from "node:test";
 import { createModels } from "@earendil-works/pi-ai/models";
-import { fauxProvider } from "@earendil-works/pi-ai/providers/faux";
+import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/providers/faux";
 import { defineDoc, defineExtension, defineTask, createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 
@@ -41,7 +41,8 @@ test("P1.7 原子派发：相同 dispatchKey 并发提交只创建一个任务",
 	const storage = await openNodeSqliteStorage(join(dir, "poc.sqlite"));
 	const models = createModels();
 	const faux = fauxProvider();
-	faux.setResponses(Array(100).fill([]));
+	// faux 响应必须是 AssistantMessage 平铺数组；嵌套数组会产出 content=undefined 的错误消息（P5.2.3-A 专项根因）
+	faux.setResponses(Array(100).fill(fauxAssistantMessage("POC 任务完成。")));
 	models.setProvider(faux.provider);
 	const registry = createRegistry();
 	registry.install(MinimalExtension);

@@ -41,8 +41,9 @@ const ProbeExtension = defineExtension({ name: "faux-check-tools", tools: [write
 const storage = await openNodeSqliteStorage(join(dir, "t.sqlite"));
 const models = createModels();
 const faux = fauxProvider();
-const toolRound = [fauxAssistantMessage([fauxToolCall("write_probe_file", { path: "xtemp/probe.md", content: "durable-ok" })], { stopReason: "toolUse" })];
-const doneRound = [fauxAssistantMessage("已按指令写入。")];
+// faux 响应必须是 AssistantMessage 平铺数组；外层再套数组会让 faux 产出 content=undefined 的错误消息（专项排查根因）
+const toolRound = fauxAssistantMessage([fauxToolCall("write_probe_file", { path: "xtemp/probe.md", content: "durable-ok" })], { stopReason: "toolUse" });
+const doneRound = fauxAssistantMessage("已按指令写入。");
 faux.setResponses(Array.from({ length: 50 }, () => [toolRound, doneRound]).flat());
 models.setProvider(faux.provider);
 
@@ -62,6 +63,7 @@ const child = await harness.createConversation({
 }, ctx);
 const submission = await child.submit({ type: "input", content: "写探针文件", requestId: "check-1" }, ctx);
 const settled = await submission.wait(ctx);
+console.log("[CHK] settled 完整 JSON =", JSON.stringify(settled));
 console.log("[CHK] settled.status =", settled.status, "| reason =", settled.reason ?? "-", "| answer =", settled.answer ?? "-");
 
 const entries = await child.entries({ limit: 20 }, 50, undefined, ctx);

@@ -44,7 +44,7 @@ test("P1 统一 Harness：ManagedAgentService 接收宿主 Harness/Root 并完�
 	const models = createModels();
 	const faux = fauxProvider();
 	// faux 剧本：直接回复文本（POC 不需要工具调用剧本）
-	faux.setResponses(Array(1000).fill([fauxAssistantMessage("POC 任务完成。")]));
+	faux.setResponses(Array(1000).fill(fauxAssistantMessage("POC 任务完成。")));
 	models.setProvider(faux.provider);
 
 	// 统一 Harness：业务扩展与子 Agent 任务扩展装进同一个 registry

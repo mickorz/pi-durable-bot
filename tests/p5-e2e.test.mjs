@@ -18,6 +18,7 @@ import { DurableWorkflowPersistence } from "../lib/workflow/durable-persistence.
 import { createDurableAgentSessionRunner as createWorkflowCoreAdapterRunner } from "../lib/workflow/durable-runner.mjs";
 import { WorkflowStepsExtension } from "../lib/agent-execution/work-task.mjs";
 import { SubagentAgentTools, setPolicyRootId, getPolicyForConversation, PolicyDoc } from "../lib/workflow/subagent-tools.mjs";
+import { createAgentExecutionPolicy } from "../lib/agent-execution/permissions.mjs";
 
 const DIAG = "E:/WorkProjects/pi-durable-assistant/data/p5-e2e-diag.log";
 const diag = (msg) => { try { fs.appendFileSync(DIAG, msg + "\n"); } catch { } };
@@ -29,12 +30,12 @@ async function setupE2E(t) {
 	const storage = await openNodeSqliteStorage(join(dir, "poc.sqlite"));
 	const models = createModels();
 	const faux = fauxProvider();
-	// faux 剧本：ToolCall 写产物 → 完成
-	const toolRound = [fauxAssistantMessage([fauxToolCall("write_artifact", {
+	// faux 剧本：ToolCall 写产物 → 完成（响应必须是 AssistantMessage，不得再包外层数组）
+	const toolRound = fauxAssistantMessage([fauxToolCall("write_artifact", {
 		path: `xtemp/runs/run-e2e/write/writer/hello.md`,
 		content: "durable-ok",
-	})], { stopReason: "toolUse" })];
-	const doneRound = [fauxAssistantMessage("已按指令写入 hello.md，内容 durable-ok。")];
+	})], { stopReason: "toolUse" });
+	const doneRound = fauxAssistantMessage("已按指令写入 hello.md，内容 durable-ok。");
 	const responses = [];
 	for (let i = 0; i < 100; i += 1) responses.push(toolRound, doneRound);
 	faux.setResponses(responses);
@@ -50,6 +51,8 @@ async function setupE2E(t) {
 	const root = await harness.root(ctx, { agent: { model: { provider: "faux", modelId: "faux-1" } } });
 	setPolicyRootId(root.id);
 	const persistence = new DurableWorkflowPersistence(root, ctx);
+	// 宿主契约：deps.runId 由装配传入（RunContext 断链问题：production.mjs 未传，本测试按契约传真实 runId）
+	const runIdRef = { current: null };
 	const engine = createWorkflowEngine({
 		persistence,
 		runnerFactory: ({ cwd } = {}) => createWorkflowCoreAdapterRunner({
@@ -58,6 +61,7 @@ async function setupE2E(t) {
 			context: ctx, persistence,
 			workspaceId: "p5e2e",
 			defaultCwd: cwd,
+			runId: runIdRef.current,
 		}),
 		baseDir: workspaceRoot,
 	});
@@ -65,7 +69,7 @@ async function setupE2E(t) {
 		await harness.close(ctx);
 		await rm(dir, { recursive: true, force: true });
 	});
-	return { dir, workspaceRoot, persistence, engine, harness, root, models, registry };
+	return { dir, workspaceRoot, persistence, engine, harness, root, models, registry, runIdRef };
 }
 
 const WORKFLOW_SCRIPT = `
@@ -77,20 +81,23 @@ return { report: result }
 
 test("P5.2.2 E2E：生产入口 startWorkflowIdempotent → 真实 ToolCall 写产物 → 幂等/隔离", { timeout: 180000 }, async (t) => {
 	const env = await setupE2E(t);
-	const { persistence, engine, workspaceRoot, root, models } = env;
+	const { persistence, engine, workspaceRoot, root, models, runIdRef } = env;
+	// runId 提前生成：faux 剧本写盘路径必须与运行时 writablePaths（xtemp/runs/<runId>/write/writer）一致，否则被权限拒绝
+	const runId = `run-${Date.now().toString(36)}`;
+	runIdRef.current = runId;
 
 	const scriptDir = join(workspaceRoot, ".opencode/workflows");
 	await mkdir(scriptDir, { recursive: true });
 	const scriptPath = join(scriptDir, "hello.workflow.js");
 	await writeFile(scriptPath, WORKFLOW_SCRIPT, "utf8");
 
-	// faux 剧本：真实 ToolCall（write_artifact）→ 完成
+	// faux 剧本：真实 ToolCall（write_artifact）→ 完成（路径用运行时 runId，与权限 writablePaths 一致）
 	const faux = fauxProvider();
-	const toolRound = [fauxAssistantMessage([fauxToolCall("write_artifact", {
-		path: "xtemp/runs/run-e2e/write/writer/hello.md",
+	const toolRound = fauxAssistantMessage([fauxToolCall("write_artifact", {
+		path: `xtemp/runs/${runId}/writer/writer/hello.md`,
 		content: "durable-ok",
-	})], { stopReason: "toolUse" })];
-	const doneRound = [fauxAssistantMessage("已按指令写入 hello.md，内容 durable-ok。")];
+	})], { stopReason: "toolUse" });
+	const doneRound = fauxAssistantMessage("已按指令写入 hello.md，内容 durable-ok。");
 	const responses = [];
 	for (let i = 0; i < 100; i += 1) responses.push(toolRound, doneRound);
 	faux.setResponses(responses);
@@ -101,7 +108,7 @@ test("P5.2.2 E2E：生产入口 startWorkflowIdempotent → 真实 ToolCall 写�
 	const startRequest = "workflow-start:e2e:call-1";
 	const scriptHash = hashContent(await readFile(scriptPath, "utf8"));
 	const manifest = {
-		runId: `run-${Date.now().toString(36)}`,
+		runId,
 		scriptPath, scriptHash, argsHash: null,
 		args: { instruction: "写 hello.md" }, cwd: workspaceRoot,
 		status: "running", meta: { name: "hello_artifact" },
@@ -125,6 +132,12 @@ test("P5.2.2 E2E：生产入口 startWorkflowIdempotent → 真实 ToolCall 写�
 	assert.equal(result.runId, manifest.runId, "runId 一致");
 
 	// ===== 验收 4：文件实际存在且内容正确（真实工具写盘，非测试预写）=====
+	// 产物目录策略与 faux 剧本写盘路径一致
+	const policy = createAgentExecutionPolicy({
+		workspaceId: "p5e2e", workspaceRoot,
+		runId, stepId: "writer", agentId: "writer",
+		readablePaths: [".opencode/skills"], timeoutMs: 120000,
+	});
 	const artifactPath = join(workspaceRoot, policy.artifactDir, "hello.md");
 	const content = await readFile(artifactPath, "utf8");
 	assert.equal(content, "durable-ok", "产物文件内容应为真实 ToolCall 写入的内容");
