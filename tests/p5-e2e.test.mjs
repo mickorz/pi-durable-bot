@@ -210,7 +210,9 @@ test("P5.2.2 重启后权限仍有效（PolicyDoc 持久化跨 Harness 重开）
 	}, ctx);
 	await harness1.close(ctx);
 
-	const harness2 = await Harness.open(storage, { models, registry }, ctx);
+	// 重启：重新打开同一 SQLite 文件（新 storage 连接，旧连接已被 close 关闭）
+	const storage2 = await openNodeSqliteStorage(join(dir, "poc.sqlite"));
+	const harness2 = await Harness.open(storage2, { models, registry }, ctx);
 	harness2.resume();
 	const root2 = await harness2.root(ctx);
 	setPolicyRootId(root2.id);
