@@ -51,17 +51,16 @@ async function setupE2E(t) {
 	const root = await harness.root(ctx, { agent: { model: { provider: "faux", modelId: "faux-1" } } });
 	setPolicyRootId(root.id);
 	const persistence = new DurableWorkflowPersistence(root, ctx);
-	// 宿主契约：deps.runId 由装配传入（RunContext 断链问题：production.mjs 未传，本测试按契约传真实 runId）
-	const runIdRef = { current: null };
+	// P5.2.3-B：宿主按新契约从 core ctx 接收 runId 并透传（不再需要 runIdRef hack）
 	const engine = createWorkflowEngine({
 		persistence,
-		runnerFactory: ({ cwd } = {}) => createWorkflowCoreAdapterRunner({
+		runnerFactory: ({ runId, cwd } = {}) => createWorkflowCoreAdapterRunner({
 			harness, root, models, workspaceRoot,
 			modelRef: { provider: "faux", modelId: "faux-1" },
 			context: ctx, persistence,
 			workspaceId: "p5e2e",
 			defaultCwd: cwd,
-			runId: runIdRef.current,
+			runId,
 		}),
 		baseDir: workspaceRoot,
 	});
@@ -69,7 +68,7 @@ async function setupE2E(t) {
 		await harness.close(ctx);
 		await rm(dir, { recursive: true, force: true });
 	});
-	return { dir, workspaceRoot, persistence, engine, harness, root, models, registry, runIdRef };
+	return { dir, workspaceRoot, persistence, engine, harness, root, models, registry };
 }
 
 const WORKFLOW_SCRIPT = `
@@ -81,10 +80,9 @@ return { report: result }
 
 test("P5.2.2 E2E：生产入口 startWorkflowIdempotent → 真实 ToolCall 写产物 → 幂等/隔离", { timeout: 180000 }, async (t) => {
 	const env = await setupE2E(t);
-	const { persistence, engine, workspaceRoot, root, models, runIdRef } = env;
+	const { persistence, engine, workspaceRoot, root, models } = env;
 	// runId 提前生成：faux 剧本写盘路径必须与运行时 writablePaths（xtemp/runs/<runId>/write/writer）一致，否则被权限拒绝
 	const runId = `run-${Date.now().toString(36)}`;
-	runIdRef.current = runId;
 
 	const scriptDir = join(workspaceRoot, ".opencode/workflows");
 	await mkdir(scriptDir, { recursive: true });

@@ -49,7 +49,7 @@ setPolicyRootId(root.id);
 const persistence = new DurableWorkflowPersistence(root, ctx);
 const engine = createWorkflowEngine({
 	persistence,
-	runnerFactory: ({ cwd } = {}) => createWorkflowCoreAdapterRunner({
+	runnerFactory: ({ runId, cwd } = {}) => createWorkflowCoreAdapterRunner({
 		harness, root, models, workspaceRoot,
 		modelRef: { provider: "faux", modelId: "faux-1" },
 		context: ctx, persistence,
