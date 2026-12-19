@@ -20,8 +20,11 @@ async function setupRunner(t) {
 	const workspaceRoot = join(dir, "workspace");
 	await mkdir(join(workspaceRoot, "xtemp"), { recursive: true });
 	process.env.DATA_DIR = join(dir, "data");
-	setArtifactReader(async (relPath) => {
-		try { return await readFile(join(workspaceRoot, relPath), "utf8"); } catch { return null; }
+	// P5.3-A：reader 签名改为 (policy, rel, context)，内部走统一解析器（实例边界+符号链接校验）
+	setArtifactReader(async (policy, rel) => {
+		const { resolveArtifactPath } = await import("../lib/agent-execution/permissions.mjs");
+		const { full } = await resolveArtifactPath(policy, rel);
+		return await readFile(full, "utf8");
 	});
 	const storage = await openNodeSqliteStorage(join(dir, "poc.sqlite"));
 	const models = createModels();
@@ -46,9 +49,9 @@ async function setupRunner(t) {
 }
 
 test("P2 事务化派发：runner 全链路完成且三层成功语义分离", { timeout: 120000 }, async (t) => {
-	const { runner } = await setupRunner(t);
+	const { runner, workspaceRoot } = await setupRunner(t);
 	const policy = createAgentExecutionPolicy({
-		workspaceId: "ws", runId: "run-1", stepId: "step-1", agentId: "hu",
+		workspaceId: "ws", workspaceRoot, runId: "run-1", stepId: "step-1", agentId: "hu",
 		invocationKey: "inv-hu", attempt: 1,
 	});
 	const result = await runner.run("把结论写入 artifacts/结论.md", {
@@ -65,8 +68,8 @@ test("P2 事务化派发：runner 全链路完成且三层成功语义分离", {
 });
 
 test("P2 幂等派发：相同 dispatchKey 重跑不创建第二个子会话", { timeout: 120000 }, async (t) => {
-	const { runner, harness } = await setupRunner(t);
-	const policy = createAgentExecutionPolicy({ workspaceId: "ws", runId: "run-2", stepId: "s", agentId: "a", invocationKey: "inv-a", attempt: 1 });
+	const { runner, harness, workspaceRoot } = await setupRunner(t);
+	const policy = createAgentExecutionPolicy({ workspaceId: "ws", workspaceRoot, runId: "run-2", stepId: "s", agentId: "a", invocationKey: "inv-a", attempt: 1 });
 	const first = await runner.run("任务 A", { policy, dispatchKey: "run-2:s:a:1" });
 	const second = await runner.run("任务 A 重放", { policy, dispatchKey: "run-2:s:a:1" });
 	assert.equal(first.duplicate, false, "首次派发不应命中");
@@ -79,7 +82,7 @@ test("P2 幂等派发：相同 dispatchKey 重跑不创建第二个子会话", {
 test("P2 产物隔离：Skill 成功路径（产物真实写入后校验通过）", { timeout: 120000 }, async (t) => {
 	const { runner, workspaceRoot } = await setupRunner(t);
 	// 注入产物预写：模拟子 Agent 真实写盘（faux 不会写文件，这里由测试替身写入）
-	const policy = createAgentExecutionPolicy({ workspaceId: "ws", runId: "run-4", stepId: "s", agentId: "peng", invocationKey: "inv-p", attempt: 1 });
+	const policy = createAgentExecutionPolicy({ workspaceId: "ws", workspaceRoot, runId: "run-4", stepId: "s", agentId: "peng", invocationKey: "inv-p", attempt: 1 });
 	const artifactPath = join(workspaceRoot, policy.artifactDir, "result.md");
 	await mkdir(join(workspaceRoot, policy.artifactDir), { recursive: true });
 	await writeFile(artifactPath, "本阶段结论内容", "utf8");

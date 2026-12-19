@@ -51,21 +51,34 @@ assert.ok(writeTool && listTool && readTool, "三个工具应已注册");
 const outsideDir = join(dir, "outside");
 await mkdir(outsideDir, { recursive: true });
 await writeFile(join(outsideDir, "secret.md"), "机密内容", "utf8");
-const linkPath = join(workspaceRoot, "xtemp/runs/t12/writer/inv/attempt-1/worker/link-to-outside");
-let envBlockedSymlink = false;
+const workerDir = join(workspaceRoot, "xtemp/runs/t12/writer/inv/attempt-1/worker");
+await mkdir(workerDir, { recursive: true }); // P5.3-A 夹具修正：先建父目录，避免 symlink ENOENT 误判为权限问题
+const linkPath = join(workerDir, "link-to-outside");
+const envBlockedSymlink = { blocked: false };
+let symlinkVerified = false;
 try {
-	await symlink(outsideDir, linkPath, "dir");
-	// 目录符号链接：写其下文件应被拒绝（realpath 逃逸检测）
+	// junction 不需要管理员权限（Windows 目录链接）；失败再试 dir 型 symlink
+	try {
+		await symlink(outsideDir, linkPath, "junction");
+	} catch {
+		await symlink(outsideDir, linkPath, "dir");
+	}
+	// P5.3-A 新语义：path 相对产物目录；经 symlink 写工作区外文件应被真实边界校验拒绝
 	await assert.rejects(
-		() => writeTool.execute({ path: "xtemp/runs/t12/writer/inv/attempt-1/worker/link-to-outside/secret.md", content: "overwrite" }, api, ctx),
-		/符号链接|越权/,
+		() => writeTool.execute({ path: "link-to-outside/secret.md", content: "overwrite" }, api, ctx),
+		/符号链接|越出|拒绝/,
 		"经 symlink 写工作区外文件应被拒绝",
 	);
-	log("场景1 通过：symlink 逃逸写入被拒绝");
+	// 夹具自检：确认 symlink 真实创建成功（排除 ENOENT 误判为环境阻塞）
+	const lst = await (await import("node:fs/promises")).lstat(linkPath).catch(() => null);
+	assert.ok(lst?.isSymbolicLink(), "夹具自检：symlink 应已创建");
+	symlinkVerified = true;
+	log("场景1 通过：symlink 逃逸写入被拒绝（夹具自检通过，非环境阻塞）");
 } catch (e) {
-	if (e?.code === "EPERM" || (e?.code === "ENOENT" && String(e?.syscall ?? "") === "symlink")) {
-		envBlockedSymlink = true;
-		log("场景1 环境阻塞：当前系统无权创建符号链接（Windows 需管理员/开发者模式），安全断言标记 ENV-BLOCKED，在具备权限的环境复跑");
+	if ((e?.code === "EPERM" || (e?.code === "ENOENT" && String(e?.syscall ?? "") === "symlink")) && !symlinkVerified) {
+		envBlockedSymlink.blocked = true;
+		log("场景1 实际错误:", e?.code, String(e?.message ?? "").slice(0, 120), String(e?.syscall ?? ""));
+		log("场景1 环境阻塞：当前系统无权创建符号链接，标记 ENV-BLOCKED（不计通过，待有权限环境复跑）");
 	} else {
 		throw e;
 	}
@@ -123,11 +136,11 @@ const persisted = await readFile(join(workspaceRoot, "xtemp/runs/t12/writer/inv/
 assert.equal(persisted, "restart-ok", "重启后写入应真实落盘");
 await assert.rejects(
 	() => writeTool2.execute({ path: "../../knowledge/escape.md", content: "x" }, api2, ctx),
-	/非法产物路径|拒绝/,
+	/穿越段/,
 	"重启后穿越逃逸写入仍应拒绝",
 );
 log("场景4 通过：重启后实际工具调用验证权限仍有效");
-log("T12 全部通过" + (envBlockedSymlink ? "（symlink 断言 ENV-BLOCKED，待具备权限环境复跑）" : "（含 symlink 逃逸断言）"));
+log("T12 全部通过" + (symlinkVerified ? "（含 symlink 逃逸真实断言）" : envBlockedSymlink.blocked ? "（symlink 断言 ENV-BLOCKED，不计通过）" : ""));
 
 await harness2.close(ctx);
 await rm(dir, { recursive: true, force: true });

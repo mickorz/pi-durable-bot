@@ -195,11 +195,11 @@ test("P5.2.2 越权写入被执行工具拒绝（真实工具链）", { timeout:
 	assert.ok(own.content[0].text.includes("已写入"), "策略内写入应成功");
 	await assert.rejects(
 		() => writeEntry.execute({ path: "../agent-b/out.md", content: "x" }, api, ctx),
-		/非法产物路径/,
+		/穿越段/,
 	);
 	await assert.rejects(
 		() => writeEntry.execute({ path: "../../knowledge/x.md", content: "x" }, api, ctx),
-		/非法产物路径/,
+		/穿越段/,
 	);
 	await harness.close(ctx);
 	await rm(dir, { recursive: true, force: true });

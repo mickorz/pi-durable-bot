@@ -19,11 +19,13 @@ const SUITE = [
 	["t10-same-label-twice.mjs", "T10 同 Run 同 label 同文件名实例隔离", 180000],
 	["t11-isolation-matrix.mjs", "T11 双 Run/跨实例/attempt 隔离矩阵", 180000],
 	["t12-permission-close.mjs", "T12 权限闭环（授权/互斥/重启后真实工具调用）", 120000],
+	["t16-permission-boundary.mjs", "T16 权限边界矩阵（跨Agent/跨Attempt/根替换/Windows标识）", 120000],
 	["t09-crash-recovery-dispatch.mjs", "T09 派发后强杀恢复不重复派发", 180000],
 	["t14-retry-crash-recovery.mjs", "T14 重试期间强杀恢复", 240000],
 	["t15-finality-audit.mjs", "T15 已完成节点不重派 + 指纹变化停止恢复", 240000],
 	["t05-t06-real-llm.mjs", "T05+T06 真实 LLM 根/子会话（无 KEY 自动跳过）", 300000],
 	["t13-production-entry.mjs", "T13 生产入口 E2E（无 KEY 自动跳过）", 420000],
+	["t17-deterministic-model-entry.mjs", "T17 run_workflow 模型入口确定性测试", 180000],
 ];
 
 for (const [script, label, timeout] of SUITE) {
