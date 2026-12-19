@@ -26,6 +26,11 @@ const SUITE = [
 	["t05-t06-real-llm.mjs", "T05+T06 真实 LLM 根/子会话（无 KEY 自动跳过）", 300000],
 	["t13-production-entry.mjs", "T13 生产入口 E2E（无 KEY 自动跳过）", 420000],
 	["t17-deterministic-model-entry.mjs", "T17 run_workflow 模型入口确定性测试", 180000],
+	["t18-t20-cancel-core.mjs", "T18-T20 统一取消传播（实际停止/无孤儿/不再派发）", 240000],
+	["t21-script-tree.mjs", "T21 脚本超时进程树实际终止", 120000],
+	["t22-t24-cancel-finality.mjs", "T22/T24 终态保护与重复取消幂等", 120000],
+	["t23-cancel-kill-resume.mjs", "T23 取消中强杀重启不复活", 240000],
+	["t25-attempt-isolation.mjs", "T25 重试新旧 Attempt 隔离", 240000],
 ];
 
 for (const [script, label, timeout] of SUITE) {

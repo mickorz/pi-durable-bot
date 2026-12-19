@@ -14,7 +14,7 @@ import { createModels } from "@earendil-works/pi-ai/models";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { SubagentAgentTools, setPolicyRootId, PolicyDoc } from "../../lib/workflow/subagent-tools.mjs";
-import { createAgentExecutionPolicy } from "../../lib/agent-execution/permissions.mjs";
+import { createAgentExecutionPolicy, resolveArtifactPath } from "../../lib/agent-execution/permissions.mjs";
 
 const log = (...a) => console.log("[T16]", ...a);
 const envBlocked = [];
@@ -149,6 +149,24 @@ for (const [field, value] of [
 	);
 }
 log("场景4 通过：Windows 非法目录标识（非法字符/结尾点空格/保留设备名）全部拒绝");
+
+// ---- 场景4b：产物文件路径段的 Windows 规则（B0 补强：ADS 冒号注入/非法字符/保留名）----
+const policyB4 = createAgentExecutionPolicy({
+	workspaceId: "t16", workspaceRoot,
+	runId: "run-b4", stepId: "s", agentId: "a", invocationKey: "k", attempt: 1,
+});
+for (const bad of ["file.md:ads", "a<b.md", "result.md:stream", "con.txt", "aux/x.md", "x. "]) {
+	await assert.rejects(
+		() => resolveArtifactPath(policyB4, bad),
+		(err) => /非法字符|保留设备名|结尾|穿越段/.test(err.message),
+		`产物路径段 Windows 规则应拒绝：${bad}`,
+	);
+}
+{
+	const okPath = await resolveArtifactPath(policyB4, "artifacts/结论.md", { createRoot: true });
+	assert.ok(okPath.rel === "artifacts/结论.md", "合法路径不受影响");
+}
+log("场景4b 通过：产物路径段 ADS 冒号注入/非法字符/保留名拒绝（合法路径不受影响）");
 
 // ---- 场景5：工作区外 symlink（需权限；ENV-BLOCKED 时显式单列）----
 try {

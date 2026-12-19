@@ -151,8 +151,15 @@ if (phase === "resume") {
 	}
 	const probes = await findFiles(join(workspaceRoot, "xtemp", "runs", runId), "hello.md");
 	const probe = probes.length >= 1 ? await readFile(probes[0], "utf8").catch(() => null) : null;
+	// P5.3-B T25：新旧 Attempt 实例目录隔离——attempt1（失败）与 attempt2（成功）的产物目录互不污染
+	const invKey = (await import("../../lib/agent-execution/permissions.mjs")).invocationKeyOf;
+	const att1Probe = await findFiles(join(workspaceRoot, "xtemp", "runs", runId, "writer", invKey(`${runId}:0`), "attempt-1"), "hello.md");
+	const att2Probe = await findFiles(join(workspaceRoot, "xtemp", "runs", runId, "writer", invKey(`${runId}:0`), "attempt-2"), "hello.md");
+	const att1Content = att1Probe.length >= 1 ? await readFile(att1Probe[0], "utf8").catch(() => null) : null;
+	const att2Content = att2Probe.length >= 1 ? await readFile(att2Probe[0], "utf8").catch(() => null) : null;
 	await log("run 状态 =", status, "| WorkTask 数 =", workTasks.length, "| 各自 outcome =", JSON.stringify(outcomes), "| 产物 =", probe);
-	console.log("T14RESULT:" + JSON.stringify({ status, workTasks: workTasks.length, outcomes, probe }));
+	await log("T25 attempt 隔离: attempt-1 目录产物 =", att1Content, "| attempt-2 目录产物 =", att2Content, "| attempt-1 目录数 =", att1Probe.length, "attempt-2 目录数 =", att2Probe.length);
+	console.log("T14RESULT:" + JSON.stringify({ status, workTasks: workTasks.length, outcomes, probe, att1Content, att2Content }));
 	await harness.close(ctx);
 	process.exit(0);
 }
