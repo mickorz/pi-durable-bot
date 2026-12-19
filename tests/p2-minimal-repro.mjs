@@ -65,7 +65,7 @@ const runner = createDurableAgentSessionRunner({
 	modelRef: { provider: "faux", modelId: "faux-1" },
 	context: ctx,
 });
-const policy = createAgentExecutionPolicy({ workspaceId: "ws", runId: "run-1", stepId: "step-1", agentId: "hu" });
+const policy = createAgentExecutionPolicy({ workspaceId: "ws", runId: "run-1", stepId: "step-1", agentId: "hu", invocationKey: "inv-hu", attempt: 1 });
 console.log("开始派发…");
 const result = await runner.run("把结论写入 artifacts/结论.md", {
 	policy,
@@ -75,7 +75,9 @@ const result = await runner.run("把结论写入 artifacts/结论.md", {
 const faultDetail = await harness.getTask ? "" : "";
 	const taskRecord = await harness.getTask(result.taskId, ctx);
 	console.log("task.state:", JSON.stringify(taskRecord?.state)?.slice(0, 400));
-	console.log("StepResult snapshot:", JSON.stringify(await (async () => { try { const { StepResultDoc } = await import("../lib/agent-execution/work-task.mjs"); const { harness: h2 } = { harness }; return await harness.snapshot(StepResultDoc, result.taskId, ctx); } catch (e) { return "读失败:" + e.message; } })())?.slice(0, 300));
+	// P5.2.3-C2：StepResult 结果存于任务 outcome.result（不存在独立 StepResultDoc，
+	// 此前误 import 不存在的导出名导致 'definition' of undefined 误报，已修正读法）
+	console.log("StepResult (task outcome.result):", JSON.stringify(taskRecord?.state?.outcome?.result ?? null).slice(0, 300));
 	console.log("派发结果:", JSON.stringify(result, null, 2).slice(0, 400));
 await harness.close(ctx);
 await rm(dir, { recursive: true, force: true });

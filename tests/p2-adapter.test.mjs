@@ -49,6 +49,7 @@ test("P2 事务化派发：runner 全链路完成且三层成功语义分离", {
 	const { runner } = await setupRunner(t);
 	const policy = createAgentExecutionPolicy({
 		workspaceId: "ws", runId: "run-1", stepId: "step-1", agentId: "hu",
+		invocationKey: "inv-hu", attempt: 1,
 	});
 	const result = await runner.run("把结论写入 artifacts/结论.md", {
 		policy,
@@ -60,12 +61,12 @@ test("P2 事务化派发：runner 全链路完成且三层成功语义分离", {
 	assert.equal(result.skillSucceeded, false, "Skill 层应失败（产物未写入）");
 	assert.equal(result.ok, false, "整体 ok 应为 false");
 	assert.ok(result.reportText.includes("步骤完成"), "报告文本应回传");
-	assert.equal(result.artifacts["xtemp/runs/run-1/step-1/hu/artifacts/结论.md"], "missing", "缺失产物应标记 missing");
+	assert.equal(result.artifacts[`${policy.artifactDir}/artifacts/结论.md`], "missing", "缺失产物应标记 missing（P5.2.3-C1 实例隔离目录）");
 });
 
 test("P2 幂等派发：相同 dispatchKey 重跑不创建第二个子会话", { timeout: 120000 }, async (t) => {
 	const { runner, harness } = await setupRunner(t);
-	const policy = createAgentExecutionPolicy({ workspaceId: "ws", runId: "run-2", stepId: "s", agentId: "a" });
+	const policy = createAgentExecutionPolicy({ workspaceId: "ws", runId: "run-2", stepId: "s", agentId: "a", invocationKey: "inv-a", attempt: 1 });
 	const first = await runner.run("任务 A", { policy, dispatchKey: "run-2:s:a:1" });
 	const second = await runner.run("任务 A 重放", { policy, dispatchKey: "run-2:s:a:1" });
 	assert.equal(first.duplicate, false, "首次派发不应命中");
@@ -78,7 +79,7 @@ test("P2 幂等派发：相同 dispatchKey 重跑不创建第二个子会话", {
 test("P2 产物隔离：Skill 成功路径（产物真实写入后校验通过）", { timeout: 120000 }, async (t) => {
 	const { runner, workspaceRoot } = await setupRunner(t);
 	// 注入产物预写：模拟子 Agent 真实写盘（faux 不会写文件，这里由测试替身写入）
-	const policy = createAgentExecutionPolicy({ workspaceId: "ws", runId: "run-4", stepId: "s", agentId: "peng" });
+	const policy = createAgentExecutionPolicy({ workspaceId: "ws", runId: "run-4", stepId: "s", agentId: "peng", invocationKey: "inv-p", attempt: 1 });
 	const artifactPath = join(workspaceRoot, policy.artifactDir, "result.md");
 	await mkdir(join(workspaceRoot, policy.artifactDir), { recursive: true });
 	await writeFile(artifactPath, "本阶段结论内容", "utf8");
@@ -94,10 +95,11 @@ test("P2 产物隔离：Skill 成功路径（产物真实写入后校验通过�
 test("P2 权限隔离：策略外的写路径与脚本被拒绝", async (t) => {
 	const policy = createAgentExecutionPolicy({
 		workspaceId: "ws", runId: "run-3", stepId: "s", agentId: "a",
+		invocationKey: "inv-a3", attempt: 1,
 		allowedScripts: ["scripts/allow.js"],
 	});
-	// 本 Agent 产物目录内可写
-	assert.doesNotThrow(() => assertWritable(policy, "xtemp/runs/run-3/s/a/out.md"));
+	// 本 Agent 产物目录内可写（P5.2.3-C1 实例隔离目录）
+	assert.doesNotThrow(() => assertWritable(policy, policy.writablePaths[0] + "/out.md"));
 	// 其他 Agent 的产物目录拒绝
 	assert.throws(() => assertWritable(policy, "xtemp/runs/run-3/s/b/out.md"), /越权/);
 	// knowledge 与根目录拒绝

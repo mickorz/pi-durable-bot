@@ -18,7 +18,7 @@ import { DurableWorkflowPersistence } from "../lib/workflow/durable-persistence.
 import { createDurableAgentSessionRunner as createWorkflowCoreAdapterRunner } from "../lib/workflow/durable-runner.mjs";
 import { WorkflowStepsExtension } from "../lib/agent-execution/work-task.mjs";
 import { SubagentAgentTools, setPolicyRootId, getPolicyForConversation, PolicyDoc } from "../lib/workflow/subagent-tools.mjs";
-import { createAgentExecutionPolicy } from "../lib/agent-execution/permissions.mjs";
+import { createAgentExecutionPolicy, invocationKeyOf } from "../lib/agent-execution/permissions.mjs";
 
 const DIAG = "E:/WorkProjects/pi-durable-assistant/data/p5-e2e-diag.log";
 const diag = (msg) => { try { fs.appendFileSync(DIAG, msg + "\n"); } catch { } };
@@ -89,10 +89,12 @@ test("P5.2.2 E2E：生产入口 startWorkflowIdempotent → 真实 ToolCall 写�
 	const scriptPath = join(scriptDir, "hello.workflow.js");
 	await writeFile(scriptPath, WORKFLOW_SCRIPT, "utf8");
 
-	// faux 剧本：真实 ToolCall（write_artifact）→ 完成（路径用运行时 runId，与权限 writablePaths 一致）
+	// faux 剧本：真实 ToolCall（write_artifact）→ 完成（P5.2.3-C1 实例隔离目录：runs/<runId>/<stepId>/<invKey>/attempt-1/<agentId>，
+	// 首个节点调用的 invocationId = `${runId}:0`，key 用 invocationKeyOf 稳定复算）
 	const faux = fauxProvider();
+	const invKey0 = invocationKeyOf(`${runId}:0`);
 	const toolRound = fauxAssistantMessage([fauxToolCall("write_artifact", {
-		path: `xtemp/runs/${runId}/writer/writer/hello.md`,
+		path: "hello.md",
 		content: "durable-ok",
 	})], { stopReason: "toolUse" });
 	const doneRound = fauxAssistantMessage("已按指令写入 hello.md，内容 durable-ok。");
@@ -130,10 +132,11 @@ test("P5.2.2 E2E：生产入口 startWorkflowIdempotent → 真实 ToolCall 写�
 	assert.equal(result.runId, manifest.runId, "runId 一致");
 
 	// ===== 验收 4：文件实际存在且内容正确（真实工具写盘，非测试预写）=====
-	// 产物目录策略与 faux 剧本写盘路径一致
+	// 产物目录策略与 faux 剧本写盘路径一致（P5.2.3-C1 实例隔离契约）
 	const policy = createAgentExecutionPolicy({
 		workspaceId: "p5e2e", workspaceRoot,
 		runId, stepId: "writer", agentId: "writer",
+		invocationKey: invKey0, attempt: 1,
 		readablePaths: [".opencode/skills"], timeoutMs: 120000,
 	});
 	const artifactPath = join(workspaceRoot, policy.artifactDir, "hello.md");
@@ -144,7 +147,8 @@ test("P5.2.2 E2E：生产入口 startWorkflowIdempotent → 真实 ToolCall 写�
 	// ===== 验收 7：两个不同 Run 不使用相同执行目录 =====
 	const policy2 = createAgentExecutionPolicy({
 		workspaceId: "p5e2e", workspaceRoot,
-		runId: "run-second", stepId: "write", agentId: "writer",
+		runId: "run-second", stepId: "writer", agentId: "writer",
+		invocationKey: invocationKeyOf("run-second:0"), attempt: 1,
 		readablePaths: [".opencode/skills"], timeoutMs: 120000,
 	});
 	assert.notEqual(policy2.artifactDir, policy.artifactDir, "不同 Run 的产物目录应不同");
@@ -178,6 +182,7 @@ test("P5.2.2 越权写入被执行工具拒绝（真实工具链）", { timeout:
 		doc.policies["conv-deny"] = JSON.parse(JSON.stringify({
 			agentId: "agent-a", workspaceRoot,
 			writablePaths: ["xtemp/runs/run-deny/s/agent-a"],
+			artifactDir: "xtemp/runs/run-deny/s/agent-a",
 			readablePaths: [".opencode/skills"],
 			allowedTools: ["write_artifact"],
 			allowedScripts: [],
@@ -186,15 +191,15 @@ test("P5.2.2 越权写入被执行工具拒绝（真实工具链）", { timeout:
 	}, ctx);
 	const writeEntry = SubagentAgentTools.tools.find((tool) => tool.name === "write_artifact");
 	assert.ok(writeEntry, "write_artifact 工具应存在");
-	const own = await writeEntry.execute({ path: "xtemp/runs/run-deny/s/agent-a/out.md", content: "own" }, api, ctx);
+	const own = await writeEntry.execute({ path: "out.md", content: "own" }, api, ctx);
 	assert.ok(own.content[0].text.includes("已写入"), "策略内写入应成功");
 	await assert.rejects(
-		() => writeEntry.execute({ path: "xtemp/runs/run-deny/s/agent-b/out.md", content: "x" }, api, ctx),
-		/越权/,
+		() => writeEntry.execute({ path: "../agent-b/out.md", content: "x" }, api, ctx),
+		/非法产物路径/,
 	);
 	await assert.rejects(
-		() => writeEntry.execute({ path: "knowledge/x.md", content: "x" }, api, ctx),
-		/越权/,
+		() => writeEntry.execute({ path: "../../knowledge/x.md", content: "x" }, api, ctx),
+		/非法产物路径/,
 	);
 	await harness.close(ctx);
 	await rm(dir, { recursive: true, force: true });

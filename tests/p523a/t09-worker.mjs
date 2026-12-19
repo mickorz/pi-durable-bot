@@ -13,6 +13,7 @@ import { DurableWorkflowPersistence } from "../../lib/workflow/durable-persisten
 import { createDurableAgentSessionRunner as createWorkflowCoreAdapterRunner } from "../../lib/workflow/durable-runner.mjs";
 import { WorkflowStepsExtension } from "../../lib/agent-execution/work-task.mjs";
 import { SubagentAgentTools, setPolicyRootId } from "../../lib/workflow/subagent-tools.mjs";
+import { invocationKeyOf } from "../../lib/agent-execution/permissions.mjs";
 
 const phase = process.argv[2];
 const dir = process.argv[3];
@@ -38,7 +39,7 @@ async function setup() {
 	const storage = await openNodeSqliteStorage(join(dir, "t.sqlite"));
 	const models = createModels();
 	const faux = fauxProvider({ tokensPerSecond: 40 }); // 拖慢流：给 start 阶段的强杀留出"已派发未完成"窗口
-	const toolRound = fauxAssistantMessage([fauxToolCall("write_artifact", { path: `xtemp/runs/${runId}/writer/writer/hello.md`, content: "durable-ok" })], { stopReason: "toolUse" });
+	const toolRound = fauxAssistantMessage([fauxToolCall("write_artifact", { path: "hello.md", content: "durable-ok" })], { stopReason: "toolUse" });
 	const doneRound = fauxAssistantMessage("已按指令写入。");
 	const responses = [];
 	for (let i = 0; i < 20; i += 1) responses.push(toolRound, doneRound);
@@ -140,7 +141,7 @@ if (phase === "resume") {
 	const workTasks = db.prepare("SELECT id FROM tasks WHERE kind = 'app.workflow.step'").all().length;
 	const conversations = db.prepare("SELECT id FROM conversations").all().length;
 	db.close();
-	const probe = await readFile(join(workspaceRoot, `xtemp/runs/${runId}/writer/writer/hello.md`), "utf8").catch(() => null);
+	const probe = await readFile(join(workspaceRoot, `xtemp/runs/${runId}/writer/${invocationKeyOf(`${runId}:0`)}/attempt-1/writer/hello.md`), "utf8").catch(() => null);
 	await log("run 状态 =", status, "| WorkTask 数 =", workTasks, "| 会话数 =", conversations, "| 产物 =", probe);
 	console.log("T09RESULT:" + JSON.stringify({ status, workTasks, conversations, probe }));
 	await harness.close(ctx);
