@@ -125,7 +125,7 @@ if (phase === "start") {
 if (phase === "resume") {
 	const { harness, persistence, engine } = await setup();
 	await log("恢复开始，runId =", runId);
-	await engine.resume(runId);
+	await engine.resume(runId).catch(async (e) => { await log("engine.resume 拒绝（预期）：", String(e?.message ?? e).slice(0, 80)); });
 	const deadline = Date.now() + 120000;
 	let status = null;
 	while (Date.now() < deadline) {
@@ -159,7 +159,11 @@ if (phase === "resume") {
 	const att2Content = att2Probe.length >= 1 ? await readFile(att2Probe[0], "utf8").catch(() => null) : null;
 	await log("run 状态 =", status, "| WorkTask 数 =", workTasks.length, "| 各自 outcome =", JSON.stringify(outcomes), "| 产物 =", probe);
 	await log("T25 attempt 隔离: attempt-1 目录产物 =", att1Content, "| attempt-2 目录产物 =", att2Content, "| attempt-1 目录数 =", att1Probe.length, "attempt-2 目录数 =", att2Probe.length);
-	console.log("T14RESULT:" + JSON.stringify({ status, workTasks: workTasks.length, outcomes, probe, att1Content, att2Content }));
+	// P5.3-D3/T28：dispatchKey 尾段 attempt 序号集合——预算不重置的证据（attempt1=1、attempt2=2 连续）
+	const dispatchAttempts = workTasks
+		.map((r) => Number(JSON.parse(r.record)?.input?.dispatchKey?.split(":").pop()))
+		.filter((n) => Number.isInteger(n));
+	console.log("T14RESULT:" + JSON.stringify({ status, workTasks: workTasks.length, outcomes, probe, att1Content, att2Content, dispatchAttempts: dispatchAttempts.sort() }));
 	await harness.close(ctx);
 	process.exit(0);
 }

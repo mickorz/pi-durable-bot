@@ -33,6 +33,7 @@ const SUITE = [
 	["t25-attempt-isolation.mjs", "T25 重试新旧 Attempt 隔离", 240000],
 	["t26-permission-no-retry.mjs", "T26 权限错误不触发重试", 180000],
 	["t27-attempt-timeout-handoff.mjs", "T27 真实执行超时 Attempt 隔离", 240000],
+	["t29-t31-cancel-invariants.mjs", "T29/T31 取消不变量（派发禁止+resume拒绝）", 180000],
 ];
 
 for (const [script, label, timeout] of SUITE) {
