@@ -66,22 +66,27 @@ const started = await startWorkflowIdempotent({ scriptName: "slow.workflow.js", 
 const runId = started.runId;
 log("runId =", runId);
 
+let currentToken = null;
+
 // ---- T37：双 Owner Claim，同一 Run 只能一个获胜 ----
-const claimA = await workflow.persistence.claimRun({ runId, ownerInstanceId: "worker-A", leaseUntil: new Date(Date.now() + 60000).toISOString() });
-assert.equal(claimA, true, "Worker A 首次 Claim 应成功");
+// 注：D-2 后生产入口启动即认领（HOST_OWNER_ID）——本测试以当前 Owner 续认（同 Owner 同 epoch）验证排他与续认语义
+currentToken = workflow.persistence.getBoundOwnerToken(runId);
+log("当前 Owner token:", JSON.stringify(currentToken));
+const claimA = await workflow.persistence.claimRun({ runId, ownerInstanceId: currentToken.ownerInstanceId, leaseUntil: new Date(Date.now() + 60000).toISOString() });
+assert.equal(claimA, true, "当前 Owner 续认应成功（同 Owner 同 epoch）");
 const workerB2 = new DurableWorkflowPersistence(root, ctx);
 const claimB = await workerB2.claimRun({ runId, ownerInstanceId: "worker-B", leaseUntil: new Date(Date.now() + 60000).toISOString() });
 assert.equal(claimB, false, "租约有效期间 Worker B Claim 应被拒（单 Owner 获胜）");
 log("T37 通过：双 Owner Claim 同一 Run 只有 A 获胜");
 
 // ---- T38：有效租约续期期间禁止接管 ----
-await workflow.persistence.renewLease(runId, "worker-A", new Date(Date.now() + 60000).toISOString());
+await workflow.persistence.renewLease(runId, "durable-host-65276-3kuzpr".slice(0, 0) || currentToken.ownerInstanceId, new Date(Date.now() + 60000).toISOString());
 const claimB2 = await workerB2.claimRun({ runId, ownerInstanceId: "worker-B", leaseUntil: new Date(Date.now() + 60000).toISOString() });
 assert.equal(claimB2, false, "续期后租约仍有效 → B 接管被拒");
 log("T38 通过：有效租约续期期间禁止接管");
 
 // ---- T39：Owner 崩溃（租约过期）后正确接管（epoch 递增）----
-await workflow.persistence.renewLease(runId, "worker-A", new Date(Date.now() - 1000).toISOString()); // 租约过期未续（模拟崩溃）
+await workflow.persistence.renewLease(runId, currentToken.ownerInstanceId, new Date(Date.now() - 1000).toISOString()); // 租约过期未续（模拟崩溃） // 租约过期未续（模拟崩溃）
 const before = await workflow.persistence.getRun(runId);
 const epochBefore = before?.ownerEpoch ?? 0;
 const claimB3 = await workerB2.claimRun({ runId, ownerInstanceId: "worker-B", leaseUntil: new Date(Date.now() + 60000).toISOString() });
@@ -139,7 +144,7 @@ log("T43 通过：取消中接管继续取消（entries 稳定 =", e1, "）");
 
 // ---- T41 收尾断言：接管/恢复协调不重复派发 WorkTask ----
 const workTasksAfter = await countWorkTasks();
-assert.ok(workTasksAfter >= workTasksBefore, "WorkTask 数不应减少");
+assert.equal(workTasksAfter, workTasksBefore, "接管/恢复协调不重复派发 WorkTask（复用原任务，评审 T41 修正：equal 断言）", "实际:", workTasksAfter, "前:", workTasksBefore);
 log("T41 通过：接管复用原 WorkTask（幂等派发），WorkTask 数 =", workTasksAfter);
 
 await harness.close(ctx);
