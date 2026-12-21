@@ -31,6 +31,8 @@ const SUITE = [
 	["t22-t24-cancel-finality.mjs", "T22/T24 终态保护与重复取消幂等", 120000],
 	["t23-cancel-kill-resume.mjs", "T23 取消中强杀重启不复活", 240000],
 	["t25-attempt-isolation.mjs", "T25 重试新旧 Attempt 隔离", 240000],
+	["t26-permission-no-retry.mjs", "T26 权限错误不触发重试", 180000],
+	["t27-attempt-timeout-handoff.mjs", "T27 真实执行超时 Attempt 隔离", 240000],
 ];
 
 for (const [script, label, timeout] of SUITE) {

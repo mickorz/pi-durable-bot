@@ -65,7 +65,7 @@ const runner = createDurableAgentSessionRunner({
 	modelRef: { provider: "faux", modelId: "faux-1" },
 	context: ctx,
 });
-const policy = createAgentExecutionPolicy({ workspaceId: "ws", workspaceRoot, runId: "run-1", stepId: "step-1", agentId: "hu", invocationKey: "inv-hu", attempt: 1 });
+const policy = createAgentExecutionPolicy({ workspaceId: "ws", workspaceRoot, runId: "run-1", stepId: "step-1", agentId: "hu", invocationKey: "cccccccccccc", attempt: 1 });
 console.log("开始派发…");
 const result = await runner.run("把结论写入 artifacts/结论.md", {
 	policy,

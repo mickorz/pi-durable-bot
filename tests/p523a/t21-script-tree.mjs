@@ -80,5 +80,28 @@ assert.equal(alive(pids.me), false, "脚本主进程应已死亡");
 assert.equal(alive(pids.grand), false, "孙进程应已死亡（进程树终止）");
 log("T21 通过：脚本超时后主进程与孙进程均实际终止");
 
+// P5.3-D 评审修正：两条脚本停止路径都验证——
+// 路径A：超时（上方场景，timeoutMs 触发）；路径B：Workflow 取消传播（abortSignal 手动触发）
+{
+	const abortController = new AbortController();
+	const cancelCtx = { ...ctx, abortSignal: abortController.signal };
+	const slowExecute = (async () => {
+		// 后台发起：脚本将长跑，由 abortSignal 取消
+		return scriptTool.execute({ path: "scripts/slow.js" }, { ...api, commit: api.commit }, cancelCtx);
+	})();
+	await new Promise((r) => setTimeout(r, 800)); // 让脚本先写 pid 文件
+	abortController.abort(); // Workflow 取消传播：context.abortSignal aborted → killTree
+	await assert.rejects(
+		() => slowExecute,
+		/脚本执行被取消|超时终止/,
+		"取消传播应终止脚本并报错",
+	);
+	const pids2 = JSON.parse(await readFile(pidFile, "utf8"));
+	await new Promise((r) => setTimeout(r, 1500));
+	assert.equal(alive(pids2.me), false, "取消路径下脚本主进程也应实际终止");
+	assert.equal(alive(pids2.grand), false, "取消路径下孙进程也应实际终止");
+	log("路径B 通过：Workflow 取消传播 → 进程树实际终止");
+}
+
 await harness.close(ctx);
 await rm(dir, { recursive: true, force: true }).catch(() => { });

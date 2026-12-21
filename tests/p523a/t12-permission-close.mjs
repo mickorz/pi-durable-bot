@@ -107,7 +107,7 @@ log("场景2 通过：list_artifacts 接入授权检查（默认拒绝）");
 const policyWithScript = createAgentExecutionPolicy({
 	workspaceId: "t12", workspaceRoot,
 	runId: "run-m", stepId: "s", agentId: "a",
-	invocationKey: "inv-m", attempt: 1,
+	invocationKey: "aaaa00000001", attempt: 1,
 	allowedScripts: ["scripts/check.js"],
 });
 assert.ok(policyWithScript.allowedTools.includes("write_artifact") === false, "授权脚本后 allowedTools 不应含 write_artifact");
@@ -115,7 +115,7 @@ assert.ok(policyWithScript.allowedTools.includes("run_allowed_script"), "授权�
 const policyNoScript = createAgentExecutionPolicy({
 	workspaceId: "t12", workspaceRoot,
 	runId: "run-n", stepId: "s", agentId: "a",
-	invocationKey: "inv-n", attempt: 1,
+	invocationKey: "aaaa00000002", attempt: 1,
 });
 assert.ok(policyNoScript.allowedTools.includes("write_artifact"), "无脚本授权时 write_artifact 应保留");
 log("场景3 通过：产物写与脚本执行授权互斥");

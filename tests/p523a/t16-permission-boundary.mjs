@@ -143,7 +143,7 @@ for (const [field, value] of [
 	["stepId", "a:b"], ["agentId", "con"], ["stepId", "x."], ["agentId", "x "], ["stepId", "a<b"], ["runId", "nul"],
 ]) {
 	assert.throws(
-		() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-ok", stepId: "s", agentId: "a", invocationKey: "k", attempt: 1, [field]: value }),
+		() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-ok", stepId: "s", agentId: "a", invocationKey: "dddddddddddd", attempt: 1, [field]: value }),
 		new RegExp(`${field}`),
 		`Windows 非法目录标识应被拒绝：${field}=${value}`,
 	);
@@ -153,7 +153,7 @@ log("场景4 通过：Windows 非法目录标识（非法字符/结尾点空格/
 // ---- 场景4b：产物文件路径段的 Windows 规则（B0 补强：ADS 冒号注入/非法字符/保留名）----
 const policyB4 = createAgentExecutionPolicy({
 	workspaceId: "t16", workspaceRoot,
-	runId: "run-b4", stepId: "s", agentId: "a", invocationKey: "k", attempt: 1,
+	runId: "run-b4", stepId: "s", agentId: "a", invocationKey: "dddddddddddd", attempt: 1,
 });
 for (const bad of ["file.md:ads", "a<b.md", "result.md:stream", "con.txt", "aux/x.md", "x. "]) {
 	await assert.rejects(

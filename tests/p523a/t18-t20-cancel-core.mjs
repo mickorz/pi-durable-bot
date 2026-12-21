@@ -73,10 +73,13 @@ await Promise.all([
 ])
 return { report: "done" }
 `;
-const ONE_SCRIPT = `export const meta = { name: "one", description: "单节点", phases: [{ title: "write" }] }
+// P5.3-D 评审修正：三节点串行脚本（取消时节点2/3 真实处于未派发排队状态）
+const ONE_SCRIPT = `export const meta = { name: "three", description: "三节点串行", phases: [{ title: "write" }] }
 phase("write")
-const r = await agent("写 node0.md", { label: "writer" })
-return { report: r }
+await agent("写 node0.md", { label: "writer" })
+await agent("写 node1.md", { label: "writer" })
+await agent("写 node2.md", { label: "writer" })
+return { report: "done" }
 `;
 await writeFile(scriptPath, TWO_SCRIPT, "utf8");
 

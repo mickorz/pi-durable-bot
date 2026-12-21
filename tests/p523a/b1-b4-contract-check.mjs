@@ -9,22 +9,22 @@ const log = (...a) => console.log("[BCHK]", ...a);
 
 // ---- B4：Policy 构造即派发前校验 ----
 assert.throws(
-	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "", stepId: "s", agentId: "a", invocationKey: "k", attempt: 1 }),
+	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "", stepId: "s", agentId: "a", invocationKey: "dddddddddddd", attempt: 1 }),
 	/runId 不能为空/,
 	"空 runId 应被拒绝",
 );
 assert.throws(
-	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-1", stepId: "", agentId: "a", invocationKey: "k", attempt: 1 }),
+	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-1", stepId: "", agentId: "a", invocationKey: "dddddddddddd", attempt: 1 }),
 	/stepId 不能为空/,
 	"空 stepId 应被拒绝",
 );
 assert.throws(
-	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "../escape", stepId: "s", agentId: "a", invocationKey: "k", attempt: 1 }),
+	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "../escape", stepId: "s", agentId: "a", invocationKey: "dddddddddddd", attempt: 1 }),
 	/路径分隔符或穿越段/,
 	"runId 路径穿越应被拒绝",
 );
 assert.throws(
-	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-1", stepId: "a/b", agentId: "a", invocationKey: "k", attempt: 1 }),
+	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-1", stepId: "a/b", agentId: "a", invocationKey: "dddddddddddd", attempt: 1 }),
 	/路径分隔符或穿越段/,
 	"stepId 含分隔符应被拒绝",
 );
@@ -35,12 +35,12 @@ assert.throws(
 	"缺 invocationKey 应被拒绝（实例隔离）",
 );
 assert.throws(
-	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-1", stepId: "s", agentId: "a", invocationKey: "k", attempt: 0 }),
+	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-1", stepId: "s", agentId: "a", invocationKey: "dddddddddddd", attempt: 0 }),
 	/attempt 必须为正整数/,
 	"attempt=0 应被拒绝",
 );
 assert.throws(
-	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-1", stepId: "s", agentId: "a", invocationKey: "k", attempt: "1" }),
+	() => createAgentExecutionPolicy({ workspaceId: "w", workspaceRoot: ".", runId: "run-1", stepId: "s", agentId: "a", invocationKey: "dddddddddddd", attempt: "1" }),
 	/attempt 必须为正整数/,
 	"attempt 非整数应被拒绝",
 );
