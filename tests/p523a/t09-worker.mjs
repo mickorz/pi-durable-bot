@@ -125,13 +125,15 @@ if (phase === "resume") {
 	const { harness, persistence, storage, engine } = await setup();
 	await log("恢复开始，runId =", runId);
 	await engine.resume(runId);
+	await log("engine.resume 完成");
 	// 轮询直到 run 终态
 	const deadline = Date.now() + 60000;
 	let status = null;
 	while (Date.now() < deadline) {
 		const stored = await persistence.getRun(runId);
 		status = stored?.status;
-		if (status === "completed" || status === "failed") break;
+		if (status === "completed" || status === "failed") { await log("终态:", status); break; }
+		await log("轮询: status =", status);
 		await sleep(200);
 	}
 	// 统计派发与执行痕迹
