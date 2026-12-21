@@ -88,7 +88,12 @@ if (phase === "start") {
 	await log("runId =", runId, "| WorkTask 已派发，执行完整取消（持久化保证验证）");
 	// await：取消完成（transitionRun 落库 + abortTask 全部终态）再强杀——验证持久化层"重启不复活"；
 	// abort 传播中途强杀的极端窗口由 recoverWorkflowRuns 的 cancelled 补杀兜底（production.mjs）
-	const cancelled = await cancelWorkflowRun({ runId });
+	let cancelled = null;
+	try {
+		cancelled = await cancelWorkflowRun({ runId });
+	} catch (e) {
+		cancelled = { phase: "thrown", errors: [String(e?.message ?? e)] };
+	}
 	await log("取消完成:", JSON.stringify(cancelled));
 	console.log("T23RUNID:" + runId);
 	process.exit(1);
