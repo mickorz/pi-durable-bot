@@ -12,7 +12,7 @@ const dir = await mkdtemp(join(tmpdir(), "t23-"));
 
 function runWorker(phase, extraArgs = []) {
 	return new Promise((resolve) => {
-		const p = spawn(process.execPath, ["tests/p523a/t23-worker.mjs", phase, dir, ...extraArgs], { stdio: ["ignore", "pipe", "pipe"] });
+		const p = spawn(process.execPath, ["tests/p523a/t23-worker.mjs", phase, dir, ...extraArgs], { stdio: ["ignore", "pipe", "pipe"], cwd: join(process.cwd()) });
 		let out = "";
 		p.stdout.on("data", (d) => { out += d; });
 		p.stderr.on("data", (d) => { out += d; });
@@ -22,7 +22,7 @@ function runWorker(phase, extraArgs = []) {
 
 const r1 = await runWorker("start");
 const runId = (r1.out.match(/T23RUNID:(run-[a-z0-9-]+)/) || [])[1];
-assert.equal(r1.code, 1, "start 阶段应强杀退出，stdout=" + r1.out.slice(0, 300));
+assert.equal(r1.code, 1, "start 阶段应强杀退出（exit 1），stdout=" + r1.out.slice(0, 600));
 assert.ok(runId, "应拿到 runId");
 log("start 阶段强杀完成（取消意图已持久化、abort 传播中断在途），runId =", runId);
 
