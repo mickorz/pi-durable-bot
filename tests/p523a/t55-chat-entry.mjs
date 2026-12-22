@@ -86,6 +86,22 @@ const r2 = await chat(`查询工作流 ${runId} 的状态`);
 const r2Text = typeof r2 === "string" ? r2 : JSON.stringify(r2);
 assert.ok(r2Text.includes(runId) || r2Text.includes("running") || r2Text.includes("状态"), `状态查询应返回 run 信息:${r2Text.slice(0, 200)}`);
 
+// 硬断言：workflow_status 工具的实际 output（不依赖模型转述）
+{
+	const { DatabaseSync } = await import("node:sqlite");
+	const db = new DatabaseSync(path.join(dir, "data", "agent.sqlite").split("/").join("\\"), { readOnly: true });
+	const toolRows = db.prepare("SELECT record FROM entries WHERE record LIKE '%workflow_status%' ORDER BY id DESC LIMIT 5").all();
+	db.close();
+	const statusToolResult = toolRows.map((r) => JSON.parse(r.record))
+		.find((rec) => rec?.model?.[0]?.toolName === "workflow_status");
+	assert.ok(statusToolResult, "应存在 workflow_status 工具结果 entry");
+	const outText = (statusToolResult.model[0].content ?? [])
+		.filter((c) => c.type === "text").map((c) => c.text).join("");
+	assert.ok(outText.includes(runId), `workflow_status 工具输出应含 runId，实际:${outText.slice(0, 150)}`);
+	assert.ok(/状态[:：]\s*\S/.test(outText), `workflow_status 工具输出应含状态字段，实际:${outText.slice(0, 150)}`);
+	log("workflow_status 工具输出:", outText.slice(0, 150));
+}
+
 log("③workflow_cancel 取消");
 const r3 = await chat(`取消工作流 ${runId}`);
 const r3Text = typeof r3 === "string" ? r3 : JSON.stringify(r3);
