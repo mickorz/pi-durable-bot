@@ -12,8 +12,8 @@
     "dev": "sh scripts/dev.sh",
     "test": "node --test \"tests/*.test.mjs\" \"tests/p523a/*.test.mjs\"",
     "check": "node scripts/check.mjs",
-    "test:client": "npx tsc -p packages/workflow-client/tsconfig.json && node --test packages/workflow-client/tests/client.test.mjs",
-    "build:client": "npx tsc -p packages/workflow-client/tsconfig.json"
+    "test:client": "node --test \"../m-stack/packages/workflow-client/tests/*.test.mjs\"",
+    "build:client": "npx tsc -p ../m-stack/packages/workflow-client/tsconfig.json"
   },
   "dependencies": {
     "@earendil-works/chord": "1.8.0",
@@ -21,7 +21,8 @@
     "@earendil-works/pi-durable": "1.8.0",
     "@earendil-works/pi-schema": "1.8.0",
     "@ghita-m/pi-durable-subagents": "1.1.0",
-    "@pi-agentic-workflow/core": "file:../pi-agentic-workflow/packages/core"
+    "@pi-agentic-workflow/core": "file:../m-stack/packages/core",
+    "@pi-durable-bot/durable-workflow": "file:../m-stack/packages/durable-workflow"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
