@@ -100,8 +100,8 @@ const runWorkflowTool = Assistant.tools.find((t) => t.name === "run_workflow");
 assert.ok(runWorkflowTool, "run_workflow 工具应注册在生产 Assistant 扩展");
 const toolApi = { conversationId: root.id, callId: "t13-tool-level-1" };
 const toolResult = await runWorkflowTool.execute({ script: scriptName, args: "" }, toolApi, ctx);
-log("run_workflow 工具返回:", toolResult.content[0].text);
-assert.match(toolResult.content[0].text, /run-[a-z0-9-]+/, "run_workflow 工具应成功启动并返回 runId");
+log("run_workflow 工具返回:", toolResult.output[0].text);
+assert.match(toolResult.output[0].text, /run-[a-z0-9-]+/, "run_workflow 工具应成功启动并返回 runId");
 
 // 模型侧链路（加分验证）：真实模型经 root 会话调用 run_workflow 工具
 try {

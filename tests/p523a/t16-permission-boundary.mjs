@@ -57,7 +57,7 @@ assert.ok(writeTool && listTool, "工具应已注册");
 
 // 先让 Agent A 正常写一份产物（建立产物目录）
 const okWrite = await writeTool.execute({ path: "hello.md", content: "from-A" }, api, ctx);
-assert.ok(okWrite.content[0].text.includes("已写入"), "Agent A 策略内写入应成功");
+assert.ok(okWrite.output[0].text.includes("已写入"), "Agent A 策略内写入应成功");
 
 // ---- 场景1：同一工作区内跨 Agent 符号链接访问（junction 不需管理员权限）----
 const dirA = join(workspaceRoot, `xtemp/runs/${runId}/writer/${invA}/attempt-1/writer`);

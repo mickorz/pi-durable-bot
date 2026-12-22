@@ -86,7 +86,7 @@ try {
 
 // ---- 2. list_artifacts 授权检查 ----
 const listResult = await listTool.execute({}, api, ctx);
-assert.ok(typeof listResult.content[0].text === "string", "授权内 list 应正常执行");
+assert.ok(typeof listResult.output[0].text === "string", "授权内 list 应正常执行");
 await root.commit(async (tx) => {
 	const doc = await tx.doc(PolicyDoc, root.id);
 	doc.policies["conv-t12"].allowedTools = ["read_workspace_file", "write_artifact"];
@@ -130,8 +130,8 @@ setPolicyRootId(root2.id);
 const api2 = { conversationId: "conv-t12", commit: (fn) => root2.commit(fn, ctx) };
 const writeTool2 = SubagentAgentTools.tools.find((tool) => tool.name === "write_artifact");
 const own = await writeTool2.execute({ path: "after-restart.md", content: "restart-ok" }, api2, ctx);
-log("场景4 写入返回:", own.content[0].text);
-assert.ok(own.content[0].text.includes("已写入"), "重启后策略内写入应成功");
+log("场景4 写入返回:", own.output[0].text);
+assert.ok(own.output[0].text.includes("已写入"), "重启后策略内写入应成功");
 const persisted = await readFile(join(workspaceRoot, "xtemp/runs/t12/writer/inv/attempt-1/worker/after-restart.md"), "utf8");
 assert.equal(persisted, "restart-ok", "重启后写入应真实落盘");
 await assert.rejects(
