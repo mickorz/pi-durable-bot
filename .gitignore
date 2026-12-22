@@ -7,3 +7,4 @@ data/
 /backups/
 skills/
 .pi/
+packages/workflow-client/dist/

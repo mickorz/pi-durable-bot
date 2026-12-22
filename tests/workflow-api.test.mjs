@@ -185,19 +185,37 @@ test("⑧ POST cancel：统一取消传播 + 终态确认 + 门禁解除", async
 	main.instantRunId = r2.json.runId;
 });
 
-test("⑨ GET 运行历史：projectId 过滤 + 倒序", async () => {
+test("⑨ 跨项目幂等隔离与终态取消契约", async () => {
+	// I5-P0：同 requestId 不同 projectId → 各自独立（不吞没，新 run）
+	const r = await api(main.base, "POST", "/api/workflows/runs", { projectId: "other-project", workflowId: "instant.workflow.js", requestId: "t58-002" });
+	assert.equal(r.status, 201, `跨项目同 requestId 应新启动，实际:${JSON.stringify(r.json)}`);
+	assert.equal(r.json.duplicate, false);
+	assert.notEqual(r.json.runId, main.instantRunId);
+	// 等它完成，不阻塞后续历史断言
+	for (let i = 0; i < 20; i++) {
+		const d = await api(main.base, "GET", `/api/workflows/runs/${r.json.runId}?projectId=other-project`);
+		if (d.json?.status && d.json.status !== "running") break;
+		await sleep(500);
+	}
+	// I5-P1：终态 Run 取消 → 409（结构化 phase 映射）
+	const c = await api(main.base, "POST", `/api/workflows/runs/${main.instantRunId}/cancel?projectId=t58`, {});
+	assert.equal(c.status, 409, `终态取消应 409，实际:${c.status}`);
+	// I5-P1：非 .workflow.js 后缀拒接（与列表白名单一致）
+	assert.equal((await api(main.base, "POST", "/api/workflows/runs", { projectId: "t58", workflowId: "hang.js" })).status, 400, "后缀不符应 400");
+});
+
+test("⑩ GET 运行历史：projectId 过滤 + 倒序", async () => {
 	const r = await api(main.base, "GET", "/api/workflows/runs?projectId=t58");
 	assert.equal(r.status, 200);
 	const ids = r.json.runs.map((x) => x.runId);
 	assert.ok(ids.includes(main.runId) && ids.includes(main.instantRunId), "历史应含两次运行");
 	assert.ok(r.json.runs.every((x) => x.projectId === "t58"), "过滤后应只含本项目");
-	// 倒序：新 run 在前
 	assert.ok(ids.indexOf(main.instantRunId) < ids.indexOf(main.runId), "应按创建时间倒序");
 	const other = await api(main.base, "GET", "/api/workflows/runs?projectId=other");
 	assert.equal(other.json.runs.length, 0, "其他项目应查不到");
 });
 
-test("⑩ 鉴权与门控：Basic 口令 + WORKFLOW_ENABLED 关闭", async () => {
+test("⑪ 鉴权与门控：Basic 口令 + WORKFLOW_ENABLED 关闭", async () => {
 	// Basic 口令服务
 	const authServer = bootServer({ WORKFLOW_ENABLED: "1", DEMO_PASSWORD: "pw123" });
 	servers.push(authServer);

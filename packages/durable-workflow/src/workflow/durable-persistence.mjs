@@ -99,10 +99,15 @@ export class DurableWorkflowPersistence {
 		}, this.context);
 	}
 
-	async getRunByRequestId(requestId) {
+	/** I5-P0：跨项目幂等隔离——requestId 存储键按项目组合（同 requestId 不同项目互不吞没）。 */
+	#startKey(projectId, requestId) {
+		return projectId !== undefined && projectId !== null && projectId !== "" ? `${projectId}::${requestId}` : requestId;
+	}
+
+	async getRunByRequestId(requestId, projectId) {
 		return this.conversation.commit(async (tx) => {
 			const starts = await tx.doc(StartDoc, this.conversation.id);
-			const start = starts.starts[requestId];
+			const start = starts.starts[this.#startKey(projectId, requestId)];
 			if (start === undefined) return null;
 			const runs = await tx.doc(WorkflowRunsDoc, this.conversation.id);
 			const run = runs.runs[start.runId];
@@ -112,25 +117,30 @@ export class DurableWorkflowPersistence {
 
 	/**
 	 * 原子启动（评审 T1）：查 requestId 去重 → 写 run manifest → 记录 requestId 映射，同一 commit 完成。
-	 * 单活动约束：已有 running 的 Run 时拒绝新启动（并发多 Run 隔离待 core runnerFactory 契约扩展）。
+	 * 单活动约束（I5-P1 原子化）：存在非终态 Run（含取消进行中/停止未确认 stop_failed）时拒绝新启动——
+	 * 与 REST 层 findBlockingRun 同语义，事务内为权威判定，消除检查-提交竞态窗口。
 	 * @returns {Promise<{ duplicate: boolean, runId: string, status: string }>}
 	 */
 	async startRunAtomic({ requestId, manifest }) {
 		return this.conversation.commit(async (tx) => {
+			const startKey = this.#startKey(manifest?.meta?.projectId, requestId);
 			const starts = await tx.doc(StartDoc, this.conversation.id);
-			const existingRequest = starts.starts[requestId];
+			const existingRequest = starts.starts[startKey];
 			if (existingRequest !== undefined) {
 				const runsDoc = await tx.doc(WorkflowRunsDoc, this.conversation.id);
 				const existingRun = runsDoc.runs[existingRequest.runId];
 				return { duplicate: true, runId: existingRequest.runId, status: existingRun?.status ?? "unknown" };
 			}
 			const runs = await tx.doc(WorkflowRunsDoc, this.conversation.id);
-			const runningRun = Object.values(runs.runs).find((r) => r.status === "running");
-			if (runningRun !== undefined) {
-				throw new PersistenceConflictError("RUNNING", `已有运行中的 Workflow Run：${runningRun.runId}（单活动约束）`);
+			// 阻塞判定（与 TERMINAL/API 层同语义）：非终态，或取消意图未确认（终态但未到 completed/failed/cancelled）
+			const STOP_CONFIRMED = new Set(["completed", "failed", "cancelled"]);
+			const blockingRun = Object.values(runs.runs).find((r) =>
+				!TERMINAL.has(r.status) || (r.cancellation !== undefined && !STOP_CONFIRMED.has(r.status)));
+			if (blockingRun !== undefined) {
+				throw new PersistenceConflictError("RUNNING", `已有未终结的 Workflow Run：${blockingRun.runId}（状态 ${blockingRun.status}${blockingRun.cancellation !== undefined ? "，取消未确认" : ""}），禁止启动新任务`);
 			}
 			runs.runs[manifest.runId] = JSON.parse(JSON.stringify(manifest));
-			starts.starts[requestId] = { runId: manifest.runId, at: new Date().toISOString() };
+			starts.starts[startKey] = { runId: manifest.runId, at: new Date().toISOString() };
 			this.activeRunId = manifest.runId;
 			return { duplicate: false, runId: manifest.runId, status: manifest.status };
 		}, this.context);
