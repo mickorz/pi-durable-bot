@@ -320,14 +320,15 @@ export class DurableWorkflowPersistence {
 	async listRuns() {
 		return this.conversation.commit(async (tx) => {
 			const doc = await tx.doc(WorkflowRunsDoc, this.conversation.id);
-			return Object.values(doc.runs).map((record) => ({
+			// 深拷贝断开 chord 增量代理（settled overlay 不可在 commit 外读取，与 getRun 同策略）
+			return JSON.parse(JSON.stringify(Object.values(doc.runs).map((record) => ({
 				runId: record.runId,
 				status: record.status,
 				meta: record.meta,
 				createdAt: record.createdAt,
 				updatedAt: record.updatedAt,
 				cancellation: record.cancellation, // P5.3-C0：取消意图字段透传（恢复协调器判定补杀/确认）
-			}));
+			}))));
 		}, this.context);
 	}
 

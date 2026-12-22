@@ -224,7 +224,7 @@ export function resolveAuthorizedScriptPath(scriptName) {
 }
 
 /** 启动幂等入口（原子）：startRunAtomic 单 commit 完成查重与 manifest 写入；engine.start 采纳既有 runId。 */
-export async function startWorkflowIdempotent({ scriptName, args, requestId, cwd, retryPolicy, maxAgents } = {}) {
+export async function startWorkflowIdempotent({ scriptName, args, requestId, cwd, retryPolicy, maxAgents, projectId } = {}) {
 	if (runtime === null) throw new Error("Workflow 运行时未装配（openWorkflowRuntime）");
 	const { engine, persistence, workspaceRoot } = runtime;
 	const scriptPath = resolveAuthorizedScriptPath(scriptName);
@@ -244,7 +244,7 @@ export async function startWorkflowIdempotent({ scriptName, args, requestId, cwd
 		...(retryPolicy !== undefined ? { retryPolicy } : {}),
 		cwd: cwd ?? workspaceRoot,
 		status: "running",
-		meta: { name: scriptName },
+		meta: { name: scriptName, ...(projectId !== undefined ? { projectId } : {}) },
 		createdAt: now,
 		updatedAt: now,
 		requestId,

@@ -14,6 +14,7 @@ import {
 import { readKnowledge, searchKnowledge } from "./lib/knowledge.mjs";
 import { WechatChannel, WechatState } from "./lib/wechat.mjs";
 import { AttachmentError, buildUserContent, imageAt, parseAttachments, splitUserContent } from "./lib/attachments.mjs";
+import { handleWorkflowApi } from "./lib/workflow-api.mjs";
 
 const { harness, root, agentModel, modelLabel } = await openAgent(ctx);
 const startedAt = new Date().toISOString();
@@ -338,6 +339,12 @@ async function route(req, res) {
 	const path = url.pathname;
 	const method = req.method;
 	if (method !== "GET" && !sameOrigin(req)) throw new HttpError(403, "只接受同源请求");
+
+	// I4：Workflow REST API（/api/workflows*）——鉴权已由外层 authorized + 同源检查完成
+	if (path === "/api/workflows" || path.startsWith("/api/workflows/")) {
+		await handleWorkflowApi(req, res, url, method);
+		return;
+	}
 
 	const asset = method === "GET" && staticAssets[path];
 	if (asset) {
