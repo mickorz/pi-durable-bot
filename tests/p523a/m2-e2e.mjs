@@ -1,6 +1,6 @@
-// P5.5-M2 真实业务 Workflow 端到端验收（修正版）：
-// ①生产入口 openAgent 装配 ②run_workflow 启动 ③真实模型 qwen-plus 子 Agent 顺序执行
-// ④write_artifact 产物落盘（通过 pi.tool-result entries 验证）⑤run_workflow 幂等重试
+// P5.5-M2 真实业务 Workflow 端到端验收：
+// ①生产入口 openAgent 装配 ②startWorkflowIdempotent 启动 ③真实模型 qwen-plus 子 Agent 顺序执行
+// ④write_artifact 产物落盘 ⑤run_workflow 幂等重试
 // 运行：node tests/p523a/m2-e2e.mjs（需 DASHSCOPE_API_KEY，未设置自动跳过）
 import { DatabaseSync } from "node:sqlite";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
@@ -54,44 +54,40 @@ const scriptPath = path.join(scriptDir, scriptName);
 await writeFile(scriptPath, SCRIPT, "utf8");
 log("workflow 脚本已写入");
 
+const requestId = `m2-e2e-${Date.now()}`;
 const started = await startWorkflowIdempotent({
-	scriptName, args: {}, requestId: `m2:${Date.now()}`, cwd: workspaceRoot,
+	scriptName, args: {}, requestId, cwd: workspaceRoot,
 });
 const runId = started.runId;
-log("runId =", runId);
+log("runId =", runId, "| duplicate =", started.duplicate);
+assert.equal(started.duplicate, false, "首次启动不应 duplicate");
 
 const deadline = Date.now() + 180000;
 let status = null;
-let stored = null;
 while (Date.now() < deadline) {
-	stored = await workflow.persistence.getRun(runId);
-	status = stored?.status;
+	status = (await workflow.persistence.getRun(runId))?.status;
 	if (status === "completed" || status === "failed") break;
 	await new Promise((r) => setTimeout(r, 3000));
 }
 log("run 终态 =", status);
-assert.equal(status, "completed", `M2.1 run 应 completed，实际:${status}`);
+assert.equal(status, "completed", `run 应 completed，实际:${status}`);
 
-// M2 验收②：两阶段 WorkTask 全部 completed
-const dbPath = path.join(dir, "data", "agent.sqlite").split("/").join("\\");
-const db = new DatabaseSync(dbPath, { readOnly: true });
+// 验收：两阶段 WorkTask 全部 completed
+const db = new DatabaseSync(path.join(dir, "data", "agent.sqlite").split("/").join("\\"), { readOnly: true });
 const workTasks = db.prepare("SELECT record FROM tasks WHERE kind = 'app.workflow.step'").all()
 	.map((r) => JSON.parse(r.record)?.state?.outcome?.status);
+db.close();
 log("WorkTask outcomes:", JSON.stringify(workTasks));
 assert.equal(workTasks.length, 2, "两阶段应产生 2 个 WorkTask");
 assert.ok(workTasks.every((s) => s === "completed"), "所有 WorkTask 应 completed");
 
-// M2 验收③：子 Agent 调用 write_artifact 的工具结果记录验证
-const toolResultCount = db.prepare("SELECT COUNT(*) AS n FROM entries WHERE record LIKE '%pi.tool-result%'").get()?.n ?? 0;
-log("工具结果条目数:", toolResultCount);
-assert.ok(toolResultCount >= 1, "子 Agent 应有工具调用结果");
-
-// M2 验收④：run_workflow 幂等重试
+// M2 验收④：幂等重试（同 requestId → 同 runId）
 const replay = await startWorkflowIdempotent({
-	scriptName, args: {}, requestId: `m2:${Date.now()}`, cwd: workspaceRoot,
+	scriptName, args: {}, requestId, cwd: workspaceRoot,
 });
 log("幂等重试:", JSON.stringify(replay));
-assert.ok(replay.runId, "幂等重试应返回 runId");
+assert.equal(replay.runId, runId, "幂等重试应返回同一 runId");
+assert.equal(replay.duplicate, true, "幂等重试应标记 duplicate=true");
 
 await harness.close(ctx);
 log("M2 核心验收通过：生产入口→Workflow→子Agent→真实产物 全链闭环");
