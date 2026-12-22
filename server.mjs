@@ -28,7 +28,12 @@ const wechat = wechatEnabled ? new WechatChannel({
 }) : null;
 if (wechat) await wechat.start();
 // 整个会话库的任务图（每个持久任务的状态），所有 SSE 连接共用一份
-const taskGraph = await harness.taskGraph(ctx);
+// 1.8.0: taskGraph(ctx) 改为 watchTaskGraph(ctx) 推模式；单一 listener 广播给多个 SSE 连接
+const taskGraph = await harness.watchTaskGraph(ctx);
+const graphListeners = new Set();
+taskGraph.start(async () => {
+	for (const listener of graphListeners) listener();
+});
 const publicFile = (name) => new URL(`./public/${name}`, import.meta.url);
 const staticAssets = {
 	"/": { file: publicFile("index.html"), type: "text/html; charset=utf-8" },
@@ -284,7 +289,7 @@ async function streamEvents(req, res, conversation) {
 		clearTimeout(timer);
 		unsubscribe?.();
 		unsubscribeGraph?.();
-		view?.dispose();
+		view?.detach();
 	};
 	res.on("close", cleanup);
 
@@ -319,10 +324,12 @@ async function streamEvents(req, res, conversation) {
 		if (!timer && !closed) timer = setTimeout(push, 150);
 	};
 
-	view = await conversation.viewState(ctx);
-	if (closed) return view.dispose();
-	unsubscribe = view.subscribe(schedule);
-	unsubscribeGraph = taskGraph.subscribe(schedule);
+	view = await harness.observeConversation(conversation.id, { advance: () => schedule(), end: () => {} }, ctx);
+	if (closed) return view.detach();
+	unsubscribe = view.detach;
+	const graphListener = () => schedule();
+	graphListeners.add(graphListener);
+	unsubscribeGraph = () => graphListeners.delete(graphListener);
 	await push();
 }
 
@@ -466,9 +473,10 @@ async function route(req, res) {
 			});
 		}
 		if (method === "GET" && resource === "export.md" && !itemId) {
-			const view = await conversation.viewState(ctx);
+			const view = await harness.observeConversation(conversation.id, { advance: () => {}, end: () => {} }, ctx);
 			try {
 				const entries = (await simplifyView(conversation.id, view.value)).entries;
+				view.detach();
 				const md = ["# Pi Durable 会话 " + conversation.id, "",
 					...entries.filter((entry) => entry.kind === "user" || entry.kind === "assistant")
 						.map((entry) => "## " + (entry.kind === "user" ? "用户" : "助手") + "\n\n" + entry.text + "\n")].join("\n");

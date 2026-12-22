@@ -5,17 +5,20 @@
   "description": "基于 Pi Durable 的网页版个人 Agent：断点恢复、记事本、子 Agent、定时计划、任务中心和微信通道",
   "type": "module",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "start": "node server.mjs",
     "dev": "sh scripts/dev.sh",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test \"tests/*.test.mjs\" \"tests/p523a/*.test.mjs\"",
     "check": "node --check server.mjs && node --check lib/agent.mjs && node --check lib/attachments.mjs && node --check lib/v3.mjs && node --check lib/v3-utils.mjs && node --check lib/wechat.mjs && node --check public/app.js && node --check public/v3.js"
   },
   "dependencies": {
-    "@earendil-works/chord": "1.1.0",
-    "@earendil-works/pi-ai": "1.1.0",
-    "@earendil-works/pi-durable": "1.1.0"
+    "@earendil-works/chord": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-durable": "1.8.0",
+    "@earendil-works/pi-schema": "1.8.0",
+    "@ghita-m/pi-durable-subagents": "1.1.0",
+    "@pi-agentic-workflow/core": "file:../pi-agentic-workflow/packages/core"
   }
 }
