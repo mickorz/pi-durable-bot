@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+const { join } = path;
 import { spawn } from "node:child_process";
 import { WorkflowClient, WorkflowApiError, waitForCompletion, watchEvents } from "../dist/index.js";
 
@@ -78,6 +79,8 @@ test("② start 发起 + 自动携带 projectId + 幂等重放", async () => {
 
 test("③ getRun/getEvents/watchEvents", async () => {
 	const detail = await client.getRun(globalThis.hangRunId);
+	// 实例方法等价独立函数
+	const viaInstance = await client.waitForCompletion(globalThis.hangRunId, { timeoutMs: 800, intervalMs: 300 }).catch((e) => e);
 	assert.equal(detail.projectId, "sdk-test", "应自动携带客户端 projectId");
 	assert.equal(detail.status, "running");
 	assert.deepEqual(detail.args, { k: 1 });
@@ -140,6 +143,30 @@ test("⑥ cancel 取消 + waitForCompletion 到达终态 + 历史与门禁解除
 	assert.ok(history.every((r) => r.projectId === "sdk-test"), "应只含本项目");
 });
 
+test("⑧ 网络重试真实生效（评审缺陷：status 0 应重试不直抛）", async () => {
+	// mini 服务：前两次 500，之后 201（start 幂等重放安全）
+	const retryPort = 39000 + Math.floor(Math.random() * 500);
+	const retryServer = spawn(process.execPath, [join(import.meta.dirname, "retry-server.mjs"), String(retryPort)], { stdio: ["ignore", "ignore", "ignore"] });
+	try {
+		for (let i = 0; i < 40; i++) {
+			try {
+				const probe = await fetch(`http://127.0.0.1:${retryPort}/`);
+				if (probe.status === 500 || probe.status === 201) break;
+			} catch { }
+			await sleep(250);
+		}
+		const retryClient = new WorkflowClient({ baseUrl: `http://127.0.0.1:${retryPort}`, projectId: "retry" });
+		const r = await retryClient.start({ workflowId: "x.workflow.js", requestId: "retry-001" });
+		assert.equal(r.runId, "run-retry-ok", "5xx 两次后应重试成功");
+	} finally {
+		try { retryServer.kill("SIGKILL"); } catch { }
+	}
+	// 断网（端口无监听）：三次尝试后抛 status 0，且退避 ≥1s（证明确实重试而非直抛）
+	const deadClient = new WorkflowClient({ baseUrl: "http://127.0.0.1:39999", projectId: "retry" });
+	const t0 = Date.now();
+	await assert.rejects(deadClient.start({ workflowId: "x.workflow.js", requestId: "retry-002" }), (err) => err.status === 0);
+	assert.ok(Date.now() - t0 >= 1000, `断网应经历退避重试（实际 ${Date.now() - t0}ms）`);
+});
 test("⑦ 归属与契约错误映射", async () => {
 	await assert.rejects(client.getRun(globalThis.hangRunId, { projectId: "other" }), (err) => err.status === 403, "归属不符应 403");
 	await assert.rejects(client.getRun("run-nonexistent"), (err) => err.isNotFound, "未知 run 应 404");

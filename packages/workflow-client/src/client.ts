@@ -4,9 +4,11 @@
  * start() 的网络级重试复用同一 requestId（服务端幂等保证不重复创建）。
  */
 import { WorkflowApiError } from "./errors.js";
+import { waitForCompletion as waitForCompletionFn, watchEvents as watchEventsFn } from "./polling.js";
 import type {
 	ArtifactContent, ArtifactInfo, CancelResult, ListRunsOptions, RegisteredWorkflow,
-	RunDetail, RunQueryOptions, RunSummary, StartOptions, StartResult, WorkflowClientOptions, WorkflowEvent,
+	RunDetail, RunQueryOptions, RunSummary, StartOptions, StartResult, WaitForCompletionOptions,
+	WatchEventsOptions, WorkflowClientOptions, WorkflowEvent,
 } from "./types.js";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -42,13 +44,14 @@ export class WorkflowClient {
 			...(options.args !== undefined ? { args: options.args } : {}),
 			projectId: options.projectId ?? this.#projectId,
 		};
-		// 网络故障（fetch reject / 5xx）重试：同 requestId 重放安全；4xx 不重试（请求本身有问题）
+		// 网络故障（fetch reject → status 0）与服务端 5xx 均重试：同 requestId 重放安全；
+		// 4xx 是请求本身问题（鉴权/归属/门禁/校验），不重试直接抛
 		let lastError: unknown;
 		for (let attempt = 0; attempt < 3; attempt++) {
 			try {
-				return await this.#request<StartResult>("POST", "/api/workflows/runs", { body, signal: undefined });
+				return await this.#request<StartResult>("POST", "/api/workflows/runs", { body });
 			} catch (error) {
-				if (error instanceof WorkflowApiError && error.status < 500) throw error;
+				if (error instanceof WorkflowApiError && error.status >= 400 && error.status < 500) throw error;
 				lastError = error;
 				await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
 			}
@@ -69,7 +72,7 @@ export class WorkflowClient {
 	/** 运行详情（GET /api/workflows/runs/:id） */
 	async getRun(runId: string, options: RunQueryOptions = {}): Promise<RunDetail> {
 		const q = this.#projectQuery(options.projectId ?? this.#projectId);
-		return this.#request<RunDetail>("GET", `${this.#baseRunPath(runId)}${q}`, {});
+		return this.#request<RunDetail>("GET", `${this.#baseRunPath(runId)}${q}`, { signal: options.signal });
 	}
 
 	/** 节点执行事件（GET /api/workflows/runs/:id/events，?after 增量） */
@@ -79,13 +82,13 @@ export class WorkflowClient {
 		if (projectId !== undefined) parts.push(`projectId=${encodeURIComponent(projectId)}`);
 		if (options.after !== undefined) parts.push(`after=${options.after}`);
 		const query = parts.length > 0 ? `?${parts.join("&")}` : "";
-		const body = await this.#request<{ events: WorkflowEvent[] }>("GET", `${this.#baseRunPath(runId)}/events${query}`, {});
+		const body = await this.#request<{ events: WorkflowEvent[] }>("GET", `${this.#baseRunPath(runId)}/events${query}`, { signal: options.signal });
 		return body.events;
 	}
 
 	/** 产物列表（GET /api/workflows/runs/:id/artifacts） */
 	async listArtifacts(runId: string, options: RunQueryOptions = {}): Promise<ArtifactInfo[]> {
-		const body = await this.#request<{ artifacts: ArtifactInfo[] }>("GET", `${this.#baseRunPath(runId)}/artifacts${this.#projectQuery(options.projectId ?? this.#projectId)}`, {});
+		const body = await this.#request<{ artifacts: ArtifactInfo[] }>("GET", `${this.#baseRunPath(runId)}/artifacts${this.#projectQuery(options.projectId ?? this.#projectId)}`, { signal: options.signal });
 		return body.artifacts;
 	}
 
@@ -94,12 +97,22 @@ export class WorkflowClient {
 		const parts = [`path=${encodeURIComponent(path)}`];
 		const projectId = options.projectId ?? this.#projectId;
 		if (projectId !== undefined) parts.push(`projectId=${encodeURIComponent(projectId)}`);
-		return this.#request<ArtifactContent>("GET", `${this.#baseRunPath(runId)}/artifacts?${parts.join("&")}`, {});
+		return this.#request<ArtifactContent>("GET", `${this.#baseRunPath(runId)}/artifacts?${parts.join("&")}`, { signal: options.signal });
 	}
 
 	/** 取消（POST /api/workflows/runs/:id/cancel；终态 Run 返回 409） */
 	async cancel(runId: string, options: RunQueryOptions = {}): Promise<CancelResult> {
-		return this.#request<CancelResult>("POST", `${this.#baseRunPath(runId)}/cancel${this.#projectQuery(options.projectId ?? this.#projectId)}`, { body: {} });
+		return this.#request<CancelResult>("POST", `${this.#baseRunPath(runId)}/cancel${this.#projectQuery(options.projectId ?? this.#projectId)}`, { body: {}, signal: options.signal });
+	}
+
+	/** 实例便捷方法：轮询直至终态（等价 waitForCompletion(this, runId, options)）。 */
+	waitForCompletion(runId: string, options: WaitForCompletionOptions = {}): Promise<RunDetail> {
+		return waitForCompletionFn(this, runId, options);
+	}
+
+	/** 实例便捷方法：增量事件流（等价 watchEvents(this, runId, options)）。 */
+	watchEvents(runId: string, options: WatchEventsOptions = {}): AsyncGenerator<WorkflowEvent, void, undefined> {
+		return watchEventsFn(this, runId, options);
 	}
 
 	#baseRunPath(runId: string): string {
