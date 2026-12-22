@@ -1,18 +1,11 @@
 // P5.5-M3 强杀恢复 子进程（真实 SIGKILL 版）：
 // start 阶段：openAgent 装配 → run_workflow 启动 → 外部 SIGKILL 强杀（真实进程终止）
-// resume 阶段：重启 openAgent（原 SQLite/工作区）→ recoverWorkflowRuns 自动恢复 → 产物交付
+// resume 阶段：重启 openAgent（原 SQLite/工作区）→ openAgent 内置 recoverWorkflowRuns 自动恢复 → 产物交付
 // 用法：node tests/p523a/t54-worker.mjs <start|resume> <dir> [runId]
-import { mkdtemp, mkdir, writeFile, readFile, readdir, appendFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile, readFile, readdir, appendFile } from "node:fs/promises";
 import path from "node:path";
 import { BACKGROUND_CONTEXT as ctx } from "@earendil-works/chord/context";
-import { createModels } from "@earendil-works/pi-ai/models";
-import { createRegistry, Harness } from "@earendil-works/pi-durable";
-import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
-import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
-import { WorkflowStepsExtension } from "../../lib/agent-execution/work-task.mjs";
-import { SubagentAgentTools, setPolicyRootId } from "../../lib/workflow/subagent-tools.mjs";
-import { openWorkflowRuntime, startWorkflowIdempotent, recoverWorkflowRuns } from "../../lib/workflow/production.mjs";
+import { openWorkflowRuntime, startWorkflowIdempotent } from "../../lib/workflow/production.mjs";
 
 const phase = process.argv[2];
 const dir = process.argv[3];
@@ -51,8 +44,7 @@ const SCRIPT = [
 	'const article = await agent("基于以上研究要点，写一篇 300 字左右的公众号短文，标题为「AI 编程助手：开发者的新搭档」。调用 write_artifact 工具将文章保存为 article.md。", { label: "writer" })',
 	'return { report: article }',
 ].join("\n");
-const scriptPath = path.join(scriptDir, scriptName);
-await writeFile(scriptPath, SCRIPT, "utf8");
+await writeFile(path.join(scriptDir, scriptName), SCRIPT, "utf8");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -60,20 +52,15 @@ if (phase === "start") {
 	const started = await startWorkflowIdempotent({
 		scriptName, args: {}, requestId: `t54:${Date.now()}`, cwd: workspaceRoot,
 	});
-	const runId = started.runId;
-	await log("T54RUNID:" + runId);
-	await log("真实模型 Workflow 已启动，等待外部 SIGKILL 强杀");
-	// 永久挂起等待 SIGKILL——不主动退出
+	await log("T54RUNID:" + started.runId);
+	// 永久挂起等待外部 SIGKILL——不主动退出
 	await new Promise(() => { });
 }
 
 if (phase === "resume") {
 	const runId = process.argv[4];
 	await log("恢复开始，runId =", runId);
-	// 诊断：恢复前 tasks 表快照
-	const postRec = await workflow.persistence.getRun(runId);
-	await log("恢复后 manifest status =", postRec?.status, "pid =", postRec?.pid, "ownership =", JSON.stringify(postRec?.ownership));
-	// 轮询 run 终态
+	// 轮询 run 终态（openAgent 装配时已内置 recoverWorkflowRuns 自动恢复）
 	const deadline = Date.now() + 180000;
 	let status = null;
 	while (Date.now() < deadline) {
@@ -95,25 +82,23 @@ if (phase === "resume") {
 	}
 	const artifacts = await findMd(workspaceRoot);
 	const articleContent = artifacts.length >= 1 ? await readFile(artifacts[0], "utf8").catch(() => "") : "";
-	// WorkTask outcomes
+	// 恢复后快照：step WorkTask（id/cid/outcome）+ generation 条目（id/cid）——父进程与强杀前快照对比
 	const { DatabaseSync } = await import("node:sqlite");
 	const dbPath = path.join(dir, "data", "agent.sqlite").split("/").join("\\");
 	let workTaskOutcomes = [];
+	let stepsAfter = [];
+	let gensAfter = [];
 	try {
 		const db = new DatabaseSync(dbPath, { readOnly: true });
-		workTaskOutcomes = db.prepare("SELECT record FROM tasks WHERE kind = 'app.workflow.step'").all()
-			.map((r) => JSON.parse(r.record)?.state?.outcome?.status);
+		const stepRows = db.prepare("SELECT id, conversation_id, record FROM tasks WHERE kind = 'app.workflow.step' ORDER BY id").all();
+		workTaskOutcomes = stepRows.map((r) => JSON.parse(r.record)?.state?.outcome?.status);
+		stepsAfter = stepRows.map((r) => ({ id: r.id, cid: r.conversation_id }));
+		gensAfter = db.prepare("SELECT id, conversation_id FROM tasks WHERE kind = 'pi.generation' ORDER BY id").all()
+			.map((r) => ({ id: r.id, cid: r.conversation_id }));
 		db.close();
 	} catch { }
-	if (status !== "completed") {
-		const { DatabaseSync: DB2 } = await import("node:sqlite");
-	const diagDb = new DB2(path.join(dir, "data", "agent.sqlite").split("/").join("\\"), { readOnly: true });
-		const after = diagDb.prepare("SELECT kind, status, attempts FROM tasks ORDER BY id").all();
-		diagDb.close();
-		await log("超时诊断 tasks =", JSON.stringify(after));
-	}
 	await log("run 终态 =", status, "| WorkTask outcomes =", JSON.stringify(workTaskOutcomes), "| 产物 =", articleContent.slice(0, 60));
-	console.log("T54RESULT:" + JSON.stringify({ status, workTaskOutcomes, articleContent: articleContent.slice(0, 100), runId }));
+	console.log("T54RESULT:" + JSON.stringify({ status, workTaskOutcomes, stepsAfter, gensAfter, articleContent: articleContent.slice(0, 100), runId }));
 	await harness.close(ctx);
 	process.exit(0);
 }
