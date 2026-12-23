@@ -8,3 +8,4 @@ data/
 skills/
 .pi/
 packages/workflow-client/dist/
+.mstack-state.json
