@@ -21,8 +21,8 @@
     "@earendil-works/pi-durable": "1.8.0",
     "@earendil-works/pi-schema": "1.8.0",
     "@ghita-m/pi-durable-subagents": "1.1.0",
-    "@pi-agentic-workflow/core": "file:../m-stack/packages/core",
-    "@pi-durable-bot/durable-workflow": "file:../m-stack/packages/durable-workflow"
+    "@mickorz/workflow-core": "0.1.0",
+    "@mickorz/durable-workflow": "0.2.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
