@@ -1,108 +1,113 @@
-# tool-web（XC 需求工作台）迁移统一执行底座可行性分析
+# tool-web（XC 需求工作台）迁移统一执行底座可行性分析（v2 需求收窄版）
 
-日期：2026-12-23　分析对象：xc-spec-clarify/tool-web（OpenCode CLI 方式）→ pi-durable v0.3.0 底座
+日期：2026-12-23（v2 修订）　对象：xc-spec-clarify/tool-web　基线：pi-durable v0.3.0
 
-## 一、tool-web 现状实测
+> v2 修订：需求方确认收窄——**业务 Web 页面全部保留**，仅两处替换：
+> ① 前端"执行日志"面板（Activity 组件）→ 底座聊天信息流；
+> ② 后台执行引擎 OpenCode CLI → 统一执行底座。
+> 不再考虑全量迁移与前端重写。
 
-**技术栈**：React 19 + Vite 前端 + Express 后端 + OpenCode V2（HTTP 4096，Basic 认证）作为 AI 执行引擎。Docker 双容器（web + opencode）。
+## 一、改造面精确定位（改动集中，其余零触碰）
 
-**OpenCode 集成面**（server/opencode.mjs，被 index.mjs 调用 12 处）：
+### 前端（2 个文件）
 
-| client 方法 | 底座对应能力 | 对等性 |
+| 文件 | 现状 | 改造 |
 | --- | --- | --- |
-| `create(sessionId, workspace, title, model)` | conversations 创建（可带 agent.model） | 大体对等 |
-| `prompt(sessionId, parentId, instructions, isStart, model)` | messages POST（提交用户输入） | 对等（轮级模型除外） |
-| `wait/waitLast(messageId)`（轮询回合完成，含 idle failed 判定） | submission.wait / SSE view | **底座更强**（SSE 推送替代轮询） |
-| `messages(id)` / `children(id)`（会话树） | entries / view 快照 | 部分（底座无子会话树概念，子代理是任务不是会话） |
-| `interruptTree(rootId)` | conversation.abort + abortTask | 对等 |
-| `active()` / `info()` | SSE view 状态 | 对等 |
-| `models()` / `hasModel()`（设置页选模型） | 进程级单模型注册 | **缺口**（见三） |
-| 自研容错：FAULT_MS 环境故障 / INCOMPLETE_GRACE_MS 回合中断判定 / sweep 续跑 | **内建恢复协调（T54 强杀恢复实证）** | **底座白赚** |
+| `src/activity.jsx`（72 行） | "OpenCode 执行过程"面板：2 秒轮询 `/runs/:id/activity`，渲染 label/状态/耗时/子任务/detail | **重写为 `src/chat-stream.jsx`（React 聊天信息流）**：EventSource 订阅后端 SSE（透传底座 view 快照），渲染轮次/assistant 回复/工具卡片/子任务状态/费用 |
+| `src/main.jsx`（609 行） | 引用 Activity | 引用替换（其余业务流程：上传/基线/差异卡/产物/规则页**零改动**） |
 
-**交互模式（关键定性）**：tool-web 是"**人机交互式多轮会话**"——AI 做一轮（如推荐基线）→ 网页渲染结构化确认/作答表单 → 用户输入 → 原会话继续（prompt 带 parentId 续轮）。**这不是静态编排的 Workflow**，对应底座的**聊天会话能力**（conversations API），而非 Workflow 七接口。
+### 后端（1 个 adapter + 1 个聚合层）
 
-**任务工作区**：每任务独立 workspace（skills 副本同步 + opencode.json 权限写入 + FGUI 工程 junction + resources 复制）。技能源在仓库根 `.opencode/skills/`（xspec-baseline-update / xspec-structure-diff / xspec-structure-full / fgui）。
+| 位置 | 现状 | 改造 |
+| --- | --- | --- |
+| `server/opencode.mjs` createOpenCode | OpenCode V2 HTTP（12 个调用点消费） | **`server/durable.mjs` createDurableChat**（同形状接口：create/prompt/wait/messages/interruptTree/active/models——12 个调用点零改动） |
+| `/api/runs/:id/activity` 聚合 | 拉 OpenCode messages+children 树聚合 | **`/api/runs/:id/chat` SSE 透传**（Express 订阅底座 `/api/conversations/:id/events` 流式转发）——聚合层与 2 秒轮询删除 |
+| 容错层 | FAULT_MS/INCOMPLETE_GRACE_MS/sweep 自研 | **整体删除**（底座内建恢复，T54 实证） |
 
-## 二、可行性结论（先给答案）
+### 移除清单
 
-| 问题 | 结论 |
-| --- | --- |
-| 全量直迁当前底座 | **不可行**——三大缺口未补 |
-| 增量迁移（补缺口后） | **可行且收益明确**——崩溃恢复/观测/单底座运维替代 tool-web 自研容错层 |
-| 用 Workflow 方式还是会话方式 | **会话方式**（人机分轮交互是会话模型；Workflow 的静态编排与 FGUI 批次并发可作后续第二阶段） |
+`@opencode/cli` devDep、`scripts/start-opencode.mjs`、`opencode.docker.json`、Docker 双容器 → 单 web 容器（底座服务外置或同 compose 编排）、opencode-data/web-state 双卷 → 底座 SQLite。
 
-## 三、三大缺口（迁移前必须补）
+## 二、聊天信息流的数据与渲染映射
 
-| 缺口 | 现状 | 影响 | 补法 |
-| --- | --- | --- | --- |
-| ① 会话能力未对外 | conversations API 是宿主私有 REST，无 SDK、无契约文档 | tool-web 后端无从对接 | 底座把 conversations 契约化（chat-ui 文档第六章已列 6 接口）+ 直接 REST 调用（或后续 chat SDK） |
-| ② workspace 隔离 | 底座全局单 `WORKSPACE_ROOT`；子 Agent 授权前缀固定（knowledge/source/.opencode/skills） | tool-web 每任务独立 workspace（skills 副本 + opencode.json + junction）无法平移 | **绕过方案**：全局 skills（`WORKSPACE_ROOT/.opencode/skills/` 共享，替代每任务副本同步）+ 任务子目录（`WORKSPACE_ROOT/tasks/<taskId>/`）+ 权限前缀扩展到任务子目录。目录级隔离替代根级隔离，架构不动 |
-| ③ 模型选择 | 进程级单模型注册（demo provider 一个 model） | tool-web 设置页选模型（biangfeng 网关多模型）+ 每轮 override | 会话级：createConversation 已支持 agent.model，**注册多模型**即可（provider.models 数组扩容，小改）；轮级 override：不支持，但 tool-web 实际是"任务级选模型"（创建时探测+选定），会话级够用 |
+底座 SSE view 快照（`simplifyView`，server.mjs 实测）**恰好覆盖 Activity 全部语义**：
 
-## 四、白赚的能力（迁移即得）
+| Activity 现语义 | 底座 view 字段 | 备注 |
+| --- | --- | --- |
+| 执行记录（label/状态/耗时） | `entries`（pi.user/pi.assistant/pi.tool-result 时间线） | 更细：真实轮次与工具调用 |
+| 子任务（children 树标题） | `tasks`（taskGraph 过滤本会话+子代理+后台任务：kind/status/phase） | 粒度稍粗，无子会话逐条工具流；需要时后续按 `subagents` 列表加订子会话 SSE |
+| 当前项 + 持续时长 | `live`（pi.live 流式状态）+ `busy` | 对等 |
+| 轮询"最近检查" | SSE 推送（view 快照流 + 15s ping） | **升级**（2 秒轮询 → 推送） |
+| —（新增可得） | `usage`（token/费用）、`reminders` | 白赚 |
 
-1. **崩溃恢复**：tool-web 自研的 FAULT_MS/INCOMPLETE_GRACE_MS/sweep 续跑整套判定层可直接删除——底座内建（T54：SIGKILL 后重启自动接管，回合不丢）。
-2. **持久化会话与任务记录**：SQLite（替代 opencode-data/web-state 双卷管理）。
-3. **统一观测**：任务中心、token 用量/费用、失败记录页（宿主已有）。
-4. **子 Agent 并发**：FGUI 美术"主 Agent 派 8 个子代理批次执行"模式 = 底座 delegate/delegate_background（模型自主调度）✓ 平移。
-5. **技能加载**：子 Agent `read_workspace_file` 授权 `.opencode/skills` 前缀——与底座试用设计（gzh skill link 进 workspace）同构。
+渲染规则（参考底座 app.js 消息流语义，React 实现）：
 
-## 五、增量迁移路线（三阶段）
+- `pi.user`：用户轮次——tool-web 每轮 instructions 为千字级业务提示，**折叠展示**（默认收起，展开看全文）
+- `pi.assistant`：markdown 回复（复用现有 `markdown.jsx`/marked）
+- `pi.tool-result`：工具卡片（工具名 + 结果摘要 + isError 样式，去 `<harness>` 标签——底座同款处理）
+- `tasks`：子任务状态条（对应现"子任务：xxx"行）
+- `live`/`busy`：执行中状态（对应现 streaming/running 样式）
 
-### 阶段 A：底座补口（约 1 天）
+## 三、底座侧前置缺口（收窄后重估）
 
-1. conversations API 契约文档化（以 server.mjs 代码为准固化 6 接口 + SSE 格式）
-2. provider 注册多模型（config LLM_MODELS 列表，兼容现有单模型环境变量）
-3. 权限前缀支持任务子目录（`tasks/<taskId>` 加入授权范围，策略化）
+| 缺口 | 必要性 | 补法 |
+| --- | --- | --- |
+| conversations 契约化（6 接口 + SSE 快照格式） | **必须**（adapter 依赖） | 文档固化（chat-ui 分析第六章已列清单） |
+| 多模型注册 | **必须**（设置页选模型 + 创建任务前探测） | provider models 数组扩容（兼容单模型环境变量） |
+| workspace 任务子目录 + 全局 skills | **必须**（FGUI 工程/junction/资源） | 全局 `WORKSPACE_ROOT/.opencode/skills/` 共享 + `tasks/<taskId>/` 子目录 + 权限前缀扩展 |
+| 长回合超时 | **必须**（FGUI 单回合 25 分钟） | 会话/任务级 timeout 配置（当前 attempt 600s） |
+| ~~子代理可见性~~ | **不缺**（v1 判断修正） | SSE view 已含 tasks/subagents/live |
 
-### 阶段 B：tool-web 适配层（约 1-2 天）
-
-1. `createDurableChat()` 仿 `createOpenCode` 接口形状（12 个调用点零改动，只换 adapter 内部实现：REST + SSE 替代 OpenCode HTTP）
-2. workspace 策略改造：skills 副本同步 → 全局共享目录；任务 workspace → `WORKSPACE_ROOT/tasks/<taskId>/`；opencode.json 权限 → 底座权限策略
-3. 删除自研容错层（FAULT_MS/INCOMPLETE_GRACE/SWEEP）
-4. 回归：单任务全流程（上传 → 基线确认 → 拆原子点 → 差异卡 → 校验 → 预览）+ 强杀恢复验证（对齐 T54 断言）
-
-### 阶段 C（可选进阶）：FGUI 批次并发 Workflow 化
-
-美术生成批次（主 Agent 认领/派发/校验）迁移为 Workflow 多节点 + delegate——获得跨批次重试预算与产物隔离。**仅在阶段 B 稳定后评估**。
-
-### 架构图
+## 四、链路图
 
 ```mermaid
 flowchart TD
-    subgraph 迁移前 [迁移前 tool-web]
-        W1[React 页面] --> W2[Express 后端]
-        W2 --> W3[createOpenCode 适配]
-        W3 --> W4[OpenCode V2 容器]
-        W4 --> W5[自研容错层]
+    subgraph 保留 [业务页面 零改动]
+        B1[上传与基线确认]
+        B2[差异卡与产物预览]
+        B3[规则面板]
     end
-    subgraph 迁移后 [迁移后]
-        N1[React 页面] --> N2[Express 后端]
-        N2 --> N3[createDurableChat 适配]
-        N3 --> N4[底座 conversations REST]
-        N4 --> N5[统一执行底座 v0.3.0]
-        N5 --> N6[内建崩溃恢复]
+    subgraph 替换 [两处替换]
+        R1[ChatStream 聊天信息流] --> R2[Express SSE 透传]
+        R2 --> R3[createDurableChat 适配层]
+    end
+    R3 --> D1[底座 conversations REST 加 SSE]
+    D1 --> D2[统一执行底座 v0.3.0]
+    subgraph 删除 [整体删除]
+        X1[OpenCode 容器与 CLI]
+        X2[自研容错层]
+        X3[活动聚合与轮询]
     end
 ```
 
-## 六、风险与边界
+## 五、工作量与风险
 
-| 风险 | 说明 |
+**工作量：约 3 天**
+
+| 项 | 估时 |
 | --- | --- |
-| 会话树语义差异 | OpenCode children（prompt 树）在底座无直接对应；tool-web 实际只用作活动展示，可用 entries 替代——需逐点核对 12 个调用点 |
-| workspace 权限等价性 | opencode.json 权限模型与底座 policy 前缀模型不同构（junction 写入边界等），阶段 B 需逐一映射验证，不能假设等价 |
-| FGUI 长回合 | 单回合 25 分钟（美术批次），底座 attempt 超时 600s 需调大（run 级 timeout 配置） |
-| 单宿主约束 | 底座全局单活动 Workflow 不影响会话模式（会话并发不受限）；FGUI Workflow 化后受单活动约束——批次是否算一个 Run 需设计 |
-| 回归成本 | tool-web 无自动化测试兜底（server 5023 行手测为主），迁移回归靠人工脚本 |
+| 底座补口（契约文档/多模型/任务子目录/超时） | ~1 天 |
+| createDurableChat adapter + SSE 透传 | ~0.5-1 天 |
+| ChatStream 组件（React） | ~0.5 天 |
+| OpenCode 移除 + docker 单容器收敛 | ~0.5 天 |
+| 人工全流程回归 + 强杀恢复验证 | ~0.5 天 |
 
-## 七、建议
+**风险（收窄后仍存）**：
 
-1. **先做阶段 A**（底座补口是通用能力，chat 契约 + 多模型 + 任务子目录对其他接入方同样有用——一举两得）。
-2. 阶段 B 以"adapter 形状不变"为铁律（12 调用点零改动），把迁移风险压缩在 adapter 单文件内。
-3. FGUI Workflow 化暂缓，等会话模式跑稳 + 有真实批次恢复需求再启动。
+| 风险 | 应对 |
+| --- | --- |
+| FGUI junction/symlink 与底座文件工具校验 | FGUI 主要经 `run_script`（python 直读文件，不经底座 read/write 工具）预计不阻塞；junction 指向 workspace 内副本 ✓；列为回归验证点 |
+| children→tasks 展示粒度变粗 | 子代理逐条工具流需按 subagents 加订子会话 SSE（底座 API 已有），首版可不做 |
+| Express→底座 SSE 中转的断线重连 | EventSource 自带重连；中转层补 Last-Event-ID 或简单重订阅（底座快照流全量下发，重连即恢复） |
+| 会话树语义（prompt parentId 续轮） | 底座 conversation 是线性多轮（followUp/steer），tool-web 分轮作答语义直接匹配 ✓ |
+| tool-web 无自动化测试 | 人工回归脚本 + 强杀恢复对齐 T54 断言 |
+
+## 六、结论
+
+**收窄后方案可行且改动集中**：前端 2 文件 + 后端 2 处 + 移除清单，业务流程零触碰；底座前置 4 项补口全部是通用能力（对其他接入方同样有用）。建议按"底座补口 → adapter → ChatStream → 移除 OpenCode → 回归"顺序推进，adapter 形状不变是风险控制铁律。
 
 ## 引用说明
 
-- tool-web 实测：`server/opencode.mjs`（createOpenCode 全接口）、`server/index.mjs`（12 处 client 调用）、`server/workflow.mjs`（FGUI 三阶段与 workspace 准备）、`package.json`（@opencode/cli 2.4.3）、README（双容器架构）。
-- 底座对应能力：`docs/项目接入指南.md`（v0.3.0）、T54 强杀恢复、`docs/web-ui-package化可行性分析.md`（conversations 契约六章）。
-- 迁移先例：GameStudio 接入（adapter 单文件 + 业务脚本，t59 全链）。
+- tool-web 实测：`src/activity.jsx`（Activity 全逻辑）、`server/index.mjs` `/api/runs/:id/activity` 聚合（messages+children+active）、`server/opencode.mjs`（12 调用点接口形状）、`package.json`/README（容器与依赖）。
+- 底座实测：`server.mjs` simplifyView（entries/tasks/subagents/live/usage 字段实证——修正 v1 的"子代理可见性缺口"判断）、streamEvents（SSE 快照流 + ping）。
+- 前置缺口与先例：`docs/web-ui-package化可行性分析.md`（conversations 契约）、`docs/项目接入指南.md`（v0.3.0 接入模式）、T54（强杀恢复）。
