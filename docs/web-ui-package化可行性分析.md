@@ -1,105 +1,80 @@
-# Web UI Package 化可行性分析
+# Web UI Package 化可行性分析（修订版：聊天框 UI 方向）
 
-日期：2026-12-23　基线：v0.3.0　性质：方案分析（未实施）
+日期：2026-12-23（修订）　基线：v0.3.0　性质：方案分析（未实施）
 
-## 一、Web UI 现状（源码实测）
+> 修订说明：初版基于"聊天 UI 绑死宿主私有 API"的判断得出"不建议封装"结论。源码实测推翻该判断（app.js 仅依赖 conversations/info 两组 API，宿主扩展在独立文件），且需求方确认目标就是**聊天框 web-ui 的复用**。本文按修正后事实重新分析。
 
-| 文件 | 行数 / 体积 | 内容 |
-| --- | --- | --- |
-| public/app.js | 2233 行 / 90KB | 主聊天界面：会话管理、消息流、SSE、附件、任务中心、fork |
-| public/style.css | 2142 行 / 51KB | 全站样式 |
-| public/index.html | 247 行 | 页面骨架 |
-| public/v3.js | 256 行 | 任务中心扩展 |
-| public/failures.js | 93 行 | 工具失败记录页 |
+## 一、UI 分层现状（源码实测）
 
-关键事实：
+| 文件 | 行数 | 依赖 API | 定性 |
+| --- | --- | --- | --- |
+| public/app.js | 2233 | `/api/conversations/*`（列表/创建/消息/SSE/abort/fork）+ `/api/info` + `/api/crash`（演示用） | **聊天框核心** |
+| public/v3.js | 256 | 任务中心/记忆/知识库状态展示 | 宿主扩展 |
+| public/failures.js | 93 | `/api/tool-failures` | 宿主扩展（独立页面） |
+| public/index.html | 247 | 挂载上述三者 | 宿主编排页 |
+| public/style.css | 2142 | — | 全站样式 |
 
-1. **原生 JavaScript，无构建、无模块边界**：app.js 是单文件命令式 DOM 操作，由 server.mjs 的 `staticAssets` 表（5 条路径直映射）直接下发。
-2. **API 耦合面绑死宿主**：`/api/conversations/*`（消息/SSE/abort/fork，10 处 EventSource）、`/api/personal`（记忆/技能审批）、`/api/info`、`/api/tool-failures`、`/api/knowledge/*`——这些接口只存在于 pi-durable-assistant 宿主。
-3. **UI 与 Workflow 完全无关**：`public/` 全部文件中 "workflow" 出现次数 = **0**。聊天 UI 与 I4 的 Workflow REST API 是两个互不相通的世界（Workflow 目前只有聊天工具入口与外部 SDK 入口）。
+关键事实：**文件级天然分层已存在**。聊天核心（app.js）与宿主扩展（v3/failures）零交叉引用；宿主特有能力经 index.html 编排组合，不在核心代码里。
 
-## 二、可行性结论（先给答案）
+## 二、结论（先给答案）
 
 | 问题 | 结论 |
 | --- | --- |
-| 整个 Web UI 能否封装成 package | **技术上可行，但无价值——不建议** |
-| 单包还是多包拆分 | **都不采用。唯一值得封装的是"Workflow 任务面板"，且单包即可，不按模块拆分** |
+| 聊天框 UI 封装成 package | **可行且推荐**——耦合面小且边界天然 |
+| 单包还是多包 | **单包 `@pi-durable-bot/chat-ui`**，不按模块拆分 |
 
-## 三、三方案对比
+## 三、为什么可行
 
-### 方案 A：整体封装 `@pi-durable-bot/web-ui`（单包）
+1. **API 契约面小且已稳定**：聊天核心只依赖 6 个接口（列表/创建/提交消息/SSE 事件流/中止/分叉 + info）。这套契约自 v1 起在跑、经多轮验收，本身就是底座"聊天会话服务"的对外能力。
+2. **消费者真实存在**：各业务项目（GameStudio/MahjongRuleKB/AIGameHot）内嵌"与底座对话"的聊天框 = 把底座同时当聊天后端与执行后端；宿主自己也改为消费包（I3 精神：宿主不维护两套实现）。
+3. **零重构成本路径**：文件原样搬迁（无构建、原生 JS），宿主 staticAssets 改指包内路径——与 durable-workflow 的 I1-I3 迁移完全同构，已有成功先例（13 个 shim + 宿主切换，回归全绿）。
 
-- 可行性：把 public/ 搬进 package、exports 指向静态文件——**能跑**。
-- 致命问题：**没有第二个消费者**。聊天 UI 绑定宿主私有 API（会话/SSE/记忆审批/微信），GameStudio、MahjongRuleKB 要的不是聊天界面，而是"任务发起/进度/产物"面板。封装后唯一使用者仍是宿主自己——等于把文件换了目录，零复用收益。
-- 类比：把家里电视机挂上通用货架标签，但全世界只有你家有配套的闭路信号——搬上货架也不会有第二个买家。
+## 四、为什么单包（不按模块拆多包）
 
-### 方案 B：按模块拆多包（chat / task-panel / knowledge / failures...）
+- **聊天核心内部无模块边界**：会话状态、消息流渲染（SSE 视图模型）、输入框状态、附件提交是同一状态机驱动的强耦合整体；按"会话列表/消息流/输入框"拆包 = 重写前端（约 2233 行命令式 DOM → 组件化），违反冻结纪律。
+- **有边界的部分用子路径导出即可**：宿主扩展（v3 任务中心、failures 页）留在宿主编排层，不进包；未来若有人要"裸聊天框"，包 exports 主入口即全部。
+- 类比：拆包要沿**已有的缝**下手——现在唯一的缝在 app.js 与 v3/failures 之间（文件级），不在 app.js 内部（无级缝）。沿不存在的缝切割，切出来的不是模块是碎片。
 
-- 可行性：**低**。app.js 2233 行无模块边界，拆分 = 大规模重构（约等于重写前端），违反 v0.3.0 冻结纪律"无实际业务需求不重构"。
-- 需求侧：没有真实需求信号（没有任何项目提出要聊天组件）。
-- 类比：为"以后可能搬新家"把承重墙全拆了重砌——房子还没住热。
+## 五、实施清单（约半天）
 
-### 方案 C（推荐）：只抽 `@pi-durable-bot/workflow-panel`（单包，增量）
+| 步骤 | 内容 | 对应先例 |
+| --- | --- | --- |
+| 1 | `git mv public/app.js public/style.css → packages/chat-ui/src/`；包 package.json（private、无构建、exports 直指 .js/.css） | I1-I3 迁移 |
+| 2 | 宿主 staticAssets 改指包内文件；index.html 留宿主（继续编排 v3/failures） | I3 宿主切换 |
+| 3 | 包内新增 `demo.html`（最小聊天框页，只链 app.js）——即"裸聊天框"用法示范 | 新增 |
+| 4 | 契约文档：6 接口 + SSE 事件格式（view 快照 + ping）+ 同源 Basic 认证语义 + 可选项（crash 演示接口） | 新增（本文件第六章） |
+| 5 | 回归：宿主页面手动冒烟（会话/消息/SSE/附件/abort）+ `npm run check` | 惯例 |
+| 6 | 发布：随下一 Release 附 chat-ui tarball（与 workflow-client 同目录分发） | v0.3.0 分发模式 |
 
-- **有真实消费者**：四条业务线（GameStudio/MahjongRuleKB/AIGameHot/公众号）接入后都需要任务面板；GameStudio 已在 `server.mjs` 手写了 200 行内嵌页（PAGE 常量）——这就是需求的实证，也是面板的第一版代码源。
-- **增量路径**：把 GameStudio 的 PAGE 抽成 `workflow-panel.js`（原生 ESM、custom element、无构建）→ 接入方一行 `<workflow-panel run-id="...">` 嵌入，经自己的后端代理调 SDK（Basic 认证不进浏览器的红线保持不变）。
-- **单包不拆多**：面板只有一个职责（一个 Run 的发起/状态/事件/产物/取消视图）。拆成 panel-core/panel-events/panel-artifacts 属于为未来不存在的灵活性付今天的复杂度。
+## 六、chat-ui 后端契约（消费方需实现的全集）
 
-### 架构对比图
+| 接口 | 方法 | 用途 |
+| --- | --- | --- |
+| `/api/conversations` | GET/POST | 会话列表 / 新建 |
+| `/api/conversations/:id/messages` | POST | 提交用户消息（含附件 base64、requestId、steer/followUp 模式） |
+| `/api/conversations/:id/events` | GET(SSE) | 视图快照流（view 事件 + 15s ping），驱动消息流/任务状态渲染 |
+| `/api/conversations/:id/abort` | POST | 中止当前回合 |
+| `/api/conversations/:id/fork` | POST | 从某条消息分叉新会话 |
+| `/api/info` | GET | 模型标签等状态栏信息 |
+| 会话归档/删除/切换 | REST | 列表管理（宿主已实现，消费方可裁剪） |
 
-```mermaid
-flowchart TD
-    subgraph 方案A [方案A 整体单包 不可行]
-        A1[聊天UI单包] --> A2[绑定宿主私有API]
-        A2 --> A3[无第二消费者]
-    end
-    subgraph 方案B [方案B 多包拆分 不建议]
-        B1[app拆多包] --> B2[需大重构]
-        B2 --> B3[违反冻结纪律]
-    end
-    subgraph 方案C [方案C 面板单包 推荐]
-        C1[workflow面板单包] --> C2[四业务线真实需求]
-        C2 --> C3[GameStudio内嵌页抽出反哺]
-        C3 --> C4[接入方后端代理模式]
-    end
-```
+认证：同源校验（非 GET）+ 可选 Basic（口令只放消费方服务端）。参考实现 = pi-durable-assistant server.mjs（接口形状以代码为准，本表为索引）。
 
-## 四、方案 C 落地形态（若实施）
+## 七、风险与边界（诚实声明）
 
-| 项 | 设计 |
+| 风险 | 说明 |
 | --- | --- |
-| 包名 | `@pi-durable-bot/workflow-panel` |
-| 技术形态 | 原生 ESM `.js` + custom element（Shadow DOM 隔离样式），无构建，与仓库纪律一致 |
-| 分发 | 与 workflow-client 同一 Release 附 tarball（可选：dist 也可直接以单文件 js 分发） |
-| 数据通道 | 不内置 SDK、不带认证：面板 fetch 接入方自己的后端代理（GameStudio 现行模式）；只读 GET 无认证场景可直连 REST |
-| 接口约定 | 接入方后端提供 `/api/design/runs/:id` 风格代理（面板只认这份契约） |
-| 版本 | 与底座 Release 同步，接入方按固定版本升级 |
+| 定制深度有限 | 单体 app.js + 单一 style.css：消费方可做 CSS 变量级换肤与布局微调；**深度改交互 = fork 或重写**。这是封装"现状 UI"的固有边界，文档需明示 |
+| SSE 视图模型与底座耦合 | view 事件快照格式（entries/model 结构）是底座会话模型的一部分——chat-ui 的消费方后端要么是底座本身，要么需实现同构视图模型（成本高）。**实际上第一消费者群 = 直连底座的项目** |
+| 2233 行单文件后续演进 | 包内演进仍受无模块化约束；重大 UI 改版时再评估组件化（届时是真实需求驱动） |
+| crash 演示接口 | 契约中标可选；消费方后端可 404 |
 
-### 面板能力范围（对应 SDK 十方法）
+## 八、与 workflow-panel 的关系
 
-- 发起表单（业务字段由接入方定义，面板提供插槽）
-- 状态 + 事件流（watchEvents 增量游标）
-- 产物列表与文本预览（512KB 内）
-- 取消按钮（终态禁用）
-- 刷新恢复（runId 持久化在接入方 localStorage）
-
-## 五、风险与边界
-
-| 风险 | 缓解 |
-| --- | --- |
-| 面板样式与接入方页面冲突 | Shadow DOM 封装 + 少量 CSS 变量暴露主题位 |
-| 接入方代理契约漂移 | 面板契约写死为 GameStudio 现有 6 个 API 形状，变更走小版本 |
-| 聊天 UI 后续演进 | 不受影响：public/ 原样留在宿主，面板独立演进 |
-| 认证红线 | 面板不含任何口令逻辑，浏览器端零凭证 |
-
-## 六、最终建议
-
-1. **现在不动**：v0.3.0 刚冻结，GameStudio 内嵌页已够用；等第二个项目（MahjongRuleKB 或 AIGameHot）开始接入、出现第二次手写面板时，立即启动方案 C（此时有第二份真实需求与对照代码，抽取质量更高）。
-2. **触发条件明确化**：第二个接入项目出现 = 启动信号；在那之前封装属于提前建设。
-3. **聊天 UI 永不封装**：它是宿主的脸面，不是公共资产；真到多宿主 UI 需求出现，届时再评估。
+Workflow 面板（初版分析方案 C）与聊天框是**两条独立封装线**：聊天框面向"对话能力输出"，面板面向"任务执行可视化"。互不阻塞；面板仍按原触发条件（第二个接入项目出现）启动。
 
 ## 引用说明
 
-- 本文全部数据来自仓库源码实测：`public/` 文件统计、`server.mjs` staticAssets 表、app.js/v3.js API 引用面 grep（2026-12-23，main `bedbee0`）。
-- 架构背景参照：`docs/项目接入指南.md`（v0.3.0）、GameStudio `packages/game-design-workflow/server.mjs`（面板第一版代码源）、GitHub Release v0.3.0。
-- 冻结纪律依据：v0.3.0 发布裁决（无实际业务需求不重构、不提前建设）。
+- 实测数据：public/ 文件统计与 API 引用 grep（app.js 8 处 fetch、6 组接口；personal/knowledge/wechat 引用为 0——推翻初版判断）；index.html 脚本挂载结构（2026-12-23，main）。
+- 实施先例：durable-workflow I1-I3 迁移（docs/i0-package-boundary-audit.md）、v0.3.0 Release 分发模式（docs/项目接入指南.md 第 03 章）。
+- 契约参考实现：server.mjs conversations 路由与 SSE 推送实现（streamEvents/simplifyView）。
