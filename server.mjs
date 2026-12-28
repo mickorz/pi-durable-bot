@@ -16,6 +16,7 @@ import { WechatChannel, WechatState } from "./lib/wechat.mjs";
 import { AttachmentError, buildUserContent, imageAt, parseAttachments, splitUserContent } from "./lib/attachments.mjs";
 import { modelRefId, parseModelToken } from "./lib/models.mjs";
 import { handleWorkflowApi } from "./lib/workflow-api.mjs";
+import { SubagentAgentTools } from "@mickorz/durable-workflow/subagent-tools";
 
 const { harness, root, agentModel, modelLabel, models } = await openAgent(ctx);
 const startedAt = new Date().toISOString();
@@ -198,6 +199,14 @@ async function shelveConversation(id, action) {
 const contentText = (content) =>
 	typeof content === "string" ? content : (content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("");
 
+// view 快照面向 UI：超长文本头尾各留一段并标注截断，避免单次 SSE 快照数 MB（模型上下文不受影响）
+const clipViewText = (value, limit) => {
+	const text = String(value ?? "");
+	if (text.length <= limit) return text;
+	const half = Math.floor(limit / 2);
+	return `${text.slice(0, half)}\n…[已截断 ${text.length - limit} 字]…\n${text.slice(-half)}`;
+};
+
 // 把 Harness 的视图压成前端要的样子
 async function simplifyView(conversationId, value) {
 	const entries = [];
@@ -209,13 +218,13 @@ async function simplifyView(conversationId, value) {
 			for (const a of attachments) {
 				if (a.kind === "image" && a.index !== undefined) a.url = `/api/conversations/${conversationId}/images/${entry.id}/${a.index}`;
 			}
-			entries.push({ id: entry.id, kind: "user", text, attachments });
+			entries.push({ id: entry.id, kind: "user", text: clipViewText(text, 8000), attachments });
 		} else if (entry.kind === "pi.assistant") {
 			const parts = Array.isArray(message.content) ? message.content : [];
 			entries.push({
 				id: entry.id,
 				kind: "assistant",
-				text: contentText(parts),
+				text: clipViewText(contentText(parts), 12000),
 				toolCalls: parts.filter((p) => p.type === "toolCall").map((p) => ({ id: p.id, name: p.name, args: p.arguments })),
 				error: message.stopReason === "error" ? redact(message.errorMessage || "模型调用失败") : undefined,
 			});
@@ -226,7 +235,7 @@ async function simplifyView(conversationId, value) {
 				toolCallId: message.toolCallId,
 				name: message.toolName,
 				// 去掉 Harness 给错误结果包的 <harness> 标签，前端只显示人话
-				text: contentText(message.content).replace(/<\/?harness>/g, "").replace(/^\s*\[error\]\s*/m, "").trim(),
+				text: clipViewText(contentText(message.content).replace(/<\/?harness>/g, "").replace(/^\s*\[error\]\s*/m, "").trim(), 4000),
 				isError: Boolean(message.isError),
 			});
 		}
@@ -445,11 +454,14 @@ async function route(req, res) {
 				if (error instanceof HttpError) throw error;
 				throw new HttpError(400, error.message);
 			}
+			const cwd = typeof body.agent?.cwd === "string" && body.agent.cwd.trim() ? body.agent.cwd.trim() : undefined;
+			// 普通会话不启用 Workflow 子节点的策略工具（policy 默认拒绝）；需要时由 Workflow 派发侧显式挂载
+			const extensions = { remove: [SubagentAgentTools] };
 			const conversation = await harness.createConversation(
-				{ ownership: { kind: "ownerless" }, agent: { model: modelRef }, init: registerIn({ title: "新对话", model: modelRefId(modelRef) }) },
+				{ ownership: { kind: "ownerless" }, agent: { model: modelRef, ...(cwd ? { cwd } : {}), extensions }, init: registerIn({ title: "新对话", model: modelRefId(modelRef) }) },
 				ctx,
 			);
-			return sendJson(res, 201, { id: conversation.id, model: modelRefId(modelRef) });
+			return sendJson(res, 201, { id: conversation.id, model: modelRefId(modelRef), ...(cwd ? { cwd } : {}) });
 		}
 	}
 	const shelf = method === "POST" && path.match(/^\/api\/conversations\/(\d+)\/(archive|restore|remove)$/);
