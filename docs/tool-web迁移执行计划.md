@@ -23,47 +23,55 @@
 
 ### A1. conversations API 契约文档化
 
-- [ ] 新建 `docs/chat-api契约.md`：以 `server.mjs` conversations 路由代码为准，固化 6 接口
+- [x] 新建 `docs/chat-api契约.md`：以 `server.mjs` conversations 路由代码为准，固化 6 接口
   - `GET/POST /api/conversations`（列表/新建：ownership kind=ownerless、agent.model、init）
   - `POST /api/conversations/:id/messages`（text/attachments/requestId/mode=steer|followUp；202 返回 submissionId）
   - `GET /api/conversations/:id/events`（SSE：view 快照事件 + 15s ping；快照字段 entries/live/busy/tasks/subagents/usage/parentId）
   - `POST /api/conversations/:id/abort`
   - `POST /api/conversations/:id/fork`
   - `GET /api/info`
-- [ ] SSE 快照字段逐项记录（entries 的 kind/role/content 结构、tasks 的 kind/status/phase、live 的流式键）
-- [ ] 认证语义：同源校验（非 GET）+ Basic（`authorized()`）——接入方服务端代理持有口令
+- [x] SSE 快照字段逐项记录（entries 的 kind/role/content 结构、tasks 的 kind/status/phase、live 的流式键）
+- [x] 认证语义：同源校验（非 GET）+ Basic（`authorized()`）——接入方服务端代理持有口令
 
 **验收**：文档能脱离源码独立指导 adapter 编写（对照 server.mjs 逐条核对无遗漏）。
 
 ### A2. 多模型注册（provider.models 扩容）
 
-- [ ] `lib/agent.mjs` `createModelCatalog()`：支持 `LLM_MODELS` 环境变量（JSON 数组或逗号分隔 `provider/model` 列表），逐个注册进 provider.models；兼容现有单模型变量（`LLM_MODEL` 恒为列表首项/默认项，向后兼容）
-- [ ] 新增 `GET /api/models`：返回已注册模型清单（id/name），供 tool-web 设置页（替代 OpenCode `/api/model`+`/api/provider`）
-- [ ] 会话级模型：`POST /api/conversations` 已支持 `agent.model`——文档补示例（`{ provider, modelId }` 形状，与 pi-ai ModelRef 一致）
-- [ ] 单元测试：LLM_MODELS 解析（单模型兼容/多模型/非法格式报错）+ `/api/models` 响应形状
+> 实现补充：原 `POST /api/conversations` 不读请求体，本次一并实现 `body.agent.model`（`{ provider, modelId }`）与 `body.model`（`provider/modelId` 字符串）两种指定方式，并在 Index item 记录 `model`；不传时用默认模型（`LLM_MODEL` 恒为首项）。
+
+- [x] `lib/agent.mjs` `createModelCatalog()`：支持 `LLM_MODELS` 环境变量（JSON 数组或逗号分隔 `provider/model` 列表），逐个注册进 provider.models；兼容现有单模型变量（`LLM_MODEL` 恒为列表首项/默认项，向后兼容）
+- [x] 新增 `GET /api/models`：返回已注册模型清单（id/name），供 tool-web 设置页（替代 OpenCode `/api/model`+`/api/provider`）
+- [x] 会话级模型：`POST /api/conversations` 已支持 `agent.model`——文档补示例（`{ provider, modelId }` 形状，与 pi-ai ModelRef 一致）
+- [x] 单元测试：LLM_MODELS 解析（单模型兼容/多模型/非法格式报错）+ `/api/models` 响应形状
 
 **验收**：faux 环境注册 2 个模型 → `/api/models` 返回 2 项 → 创建会话指定非默认模型 → 消息轮次实际使用指定模型（日志/usage 核对）。**不改动已验收的单模型行为**（T55 等回归通过）。
 
 ### A3. workspace 任务子目录 + 全局 skills
 
-- [ ] 权限策略扩展：`lib/agent-execution/permissions.mjs` 授权前缀支持任务子目录 `tasks/<taskId>/`（策略化：子 Agent read_workspace_file/write 授权范围加入）
-- [ ] 全局 skills：`WORKSPACE_ROOT/.opencode/skills/` 对所有会话可见（现有授权前缀已含 `.opencode/skills` ✓，验证即可）
-- [ ] 测试：tasks 子目录内 write_artifact/read_workspace_file 通过；越出 tasks 目录拒绝；skills 目录可读
+> 实现落点修订（I3 迁移后）：`lib/agent-execution/permissions.mjs` 在本仓库已变为 `@mickorz/durable-workflow` 的兼容 shim（node_modules 为指向 `E:\WorkProjects\m-stack\packages\durable-workflow` 的符号链接），实际改动落在 m-stack 包源码；`createAgentExecutionPolicy` 新增可选 `taskId` 参数（tasks/<taskId> 模式）。测试在 `tests/tasks-permission.test.mjs`。
+
+- [x] 权限策略扩展：`lib/agent-execution/permissions.mjs` 授权前缀支持任务子目录 `tasks/<taskId>/`（策略化：子 Agent read_workspace_file/write 授权范围加入）
+- [x] 全局 skills：`WORKSPACE_ROOT/.opencode/skills/` 对所有会话可见（现有授权前缀已含 `.opencode/skills` ✓，验证即可）
+- [x] 测试：tasks 子目录内 write_artifact/read_workspace_file 通过；越出 tasks 目录拒绝；skills 目录可读
 
 **验收**：临时工作区模拟 tool-web 布局（`tasks/t1/`、`tasks/t2/`、`.opencode/skills/`），两任务互不可见对方文件、均可见全局 skills（对齐 T12/T16 断言风格）。
 
 ### A4. 长回合超时配置
 
-- [ ] core 已有 run 级 `timeoutMs` 透传（engine execute options）→ 确认 conversations 创建时的任务超时如何传递（Workflow 是 maxAgents/retryPolicy；会话路径需确认 harness/task 层超时参数）
-- [ ] 若会话任务超时不可配：在创建 messages 提交的 BackgroundJobs/任务选项中透传（底座任务 TaskOptions），上限放宽至 30 分钟（FGUI 25 分钟 + 余量）
-- [ ] 环境变量 `EXEC_TIMEOUT_MS`（默认保持现值）注入
+> 结论：conversations 会话路径没有整回合/任务级超时（pi-durable TaskOptions 无 timeoutMs；harness 仅单次 LLM 请求 stream.timeoutMs），误杀来源是 Workflow 子 Agent 的 attempt/脚本超时（原硬编码 600000，durable-runner + subagent-tools）。实际改动落在 m-stack 包：`resolveExecTimeoutMs()` 读 `EXEC_TIMEOUT_MS`（默认 600000，上限 1800000，非法值报错），`createAgentExecutionPolicy` 默认值与 durable-runner 均改用它。测试在 `tests/exec-timeout.test.mjs`。
+
+- [x] core 已有 run 级 `timeoutMs` 透传（engine execute options）→ 确认 conversations 创建时的任务超时如何传递（Workflow 是 maxAgents/retryPolicy；会话路径需确认 harness/task 层超时参数）
+- [ ] 若会话任务超时不可配：在创建 messages 提交的 BackgroundJobs/任务选项中透传（底座任务 TaskOptions），上限放宽至 30 分钟（FGUI 25 分钟 + 余量）——**核实结论：pi-durable TaskOptions 无 timeoutMs，会话路径无任务超时，无需透传；实际可配限制点是 Workflow attempt/脚本超时（已 A4 配置化）**
+- [x] 环境变量 `EXEC_TIMEOUT_MS`（默认保持现值）注入
 
 **验收**：faux 长任务（wait_seconds 模拟）在配置的超时内正常完成/正常中止，无误杀。
 
 ### 阶段 A 收尾
 
-- [ ] `npm run check` + workflow-api/t58 + SDK 测试 + t56/t10/t13/t52/t23/t37-t43 回归全绿
-- [ ] 提交推送（可拆 A1-A4 多个提交，每提交独立可回滚）
+- [x] `npm run check` 通过（27 个文件）；全量 `npm test`：83 项通过 64 项、失败 19 项（失败项均为下列既有问题；A4 测试初次因 100ms 超时过早触发进程树确认失败，已改为 800ms/脚本睡 3 秒，复跑通过）；新增测试 `models-api` / `tasks-permission` / `exec-timeout` + workflow-api / personal-http / v3-http / conversation-shelf / project-skills / attachments / t52 / t56 全部通过
+  - 存量 suite 既有失败（与阶段 A 改动无关，未处理）：16 个测试仍 import 旧包名 `@pi-agentic-workflow/core`（已改名 `@mickorz/workflow-core`）；`knowledge.test.mjs` 依赖 Windows 符号链接权限（EPERM）；t32-t36 台账断言与现 Owner fencing 实现不一致；t22-t24 在 `node --test` 并行子进程下挂起（单独运行通过）
+  - A3/A4 改动落在 m-stack 仓库 `packages/durable-workflow`（本仓库 lib 仅为 shim，node_modules 为指向 m-stack 的符号链接）；需 m-stack 提交、发版 durable-workflow 0.2.1 并把本仓库依赖版本号升级后，Docker/CI 才生效
+- [ ] 提交推送（可拆 A1-A4 多个提交，每提交独立可回滚）——待确认提交范围（pi-durable-assistant + m-stack）
 
 ---
 

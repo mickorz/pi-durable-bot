@@ -10,6 +10,7 @@
 | `LLM_BASE_URL` | 空 | 实际服务商提供的 API 基础地址；faux 不需要 |
 | `LLM_API_KEY` | 空 | 实际 API Key，不提交到 Git |
 | `LLM_MODEL` | 空 | 模型 ID，须与 API 类型及服务商匹配 |
+| `LLM_MODELS` | 空 | 多模型清单：JSON 数组（`["demo/a","demo/b"]`）或逗号分隔 `provider/modelId`；`LLM_MODEL` 恒为默认模型（列表首项） |
 | `LLM_CONTEXT_WINDOW` | `128000` | 提供给模型目录的上下文窗口配置，并非真实配额保证 |
 | `LLM_MAX_TOKENS` | `8192` | 模型目录的最大输出 token 配置 |
 | `DEMO_PASSWORD` | 空 | HTTP Basic Auth 密码；生产模式必须配置，用户名固定 `demo` |
@@ -24,6 +25,9 @@
 | `WECHAT_SEND_URL` | `http://127.0.0.1:18790/v1/send` | 共用网络命名空间内的微信发送地址，通常不要更改 |
 | `OBSIDIAN_ROOT` | 空 | 只读 Obsidian 仓库根目录。留空时知识库工具会说明未启用，不影响聊天 |
 | `OBSIDIAN_ALLOW` | 空 | 额外允许的相对路径，用英文逗号分隔。默认已包含 AI学习、X灵感、VPS小白教程 |
+| `EXEC_TIMEOUT_MS` | `600000` | 执行超时毫秒（Workflow 子 Agent/受控脚本）；上限 `1800000`（30 分钟），非法值启动报错 |
+
+多模型：设置 `LLM_MODELS` 后可在 `POST /api/conversations` 的 `agent.model` 指定会话级模型（`{ provider, modelId }` 或 `provider/modelId` 字符串），`GET /api/models` 返回注册清单；未设置时行为与单模型 `LLM_MODEL` 完全一致。
 
 另外，`PORT`（本地默认 `3000`）和 `DATA_DIR`（本地默认 `./data`、Docker 默认 `/data`）在代码中读取，可用于开发或容器环境；它们不是当前示例 `.env.example` 的主要部署配置。
 

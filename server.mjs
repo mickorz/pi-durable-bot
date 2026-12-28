@@ -14,9 +14,10 @@ import {
 import { readKnowledge, searchKnowledge } from "./lib/knowledge.mjs";
 import { WechatChannel, WechatState } from "./lib/wechat.mjs";
 import { AttachmentError, buildUserContent, imageAt, parseAttachments, splitUserContent } from "./lib/attachments.mjs";
+import { modelRefId, parseModelToken } from "./lib/models.mjs";
 import { handleWorkflowApi } from "./lib/workflow-api.mjs";
 
-const { harness, root, agentModel, modelLabel } = await openAgent(ctx);
+const { harness, root, agentModel, modelLabel, models } = await openAgent(ctx);
 const startedAt = new Date().toISOString();
 const wechatEnabled = process.env.WECHAT_ENABLED === "1";
 if (wechatEnabled && (!process.env.WECHAT_WEBHOOK_KEY || !process.env.WECHAT_SEND_TOKEN)) {
@@ -415,17 +416,40 @@ async function route(req, res) {
 		const meta = await harness.snapshot(Meta, ctx);
 		return sendJson(res, 200, { model: modelLabel, api: config.api, pid: process.pid, startedAt, boots: meta?.boots ?? 0 });
 	}
+	if (method === "GET" && path === "/api/models") {
+		const list = models.getModels().map((m) => ({ id: `${m.provider}/${m.id}`, name: m.name || m.id, provider: m.provider, modelId: m.id }));
+		return sendJson(res, 200, list);
+	}
+	// 会话级模型：body.model（"provider/model"）或 body.agent.model（{ provider, modelId }）；不传用默认模型
+	const resolveModelRequest = (requested) => {
+		if (requested === undefined || requested === null) return agentModel;
+		const ref = typeof requested === "string"
+			? parseModelToken(requested)
+			: (requested.provider && requested.modelId ? { provider: String(requested.provider), modelId: String(requested.modelId) } : null);
+		if (!ref) throw new HttpError(400, "模型参数格式非法：应为 { provider, modelId } 或 provider/model 字符串");
+		const registered = models.getModels().some((m) => m.provider === ref.provider && m.id === ref.modelId);
+		if (!registered) throw new HttpError(400, `未注册的模型：${modelRefId(ref)}`);
+		return ref;
+	};
 	if (path === "/api/conversations") {
 		if (method === "GET") {
 			const index = await harness.snapshot(Index, ctx);
 			return sendJson(res, 200, [...(index?.items ?? [])].reverse());
 		}
 		if (method === "POST") {
+			const body = await readBody(req);
+			let modelRef;
+			try {
+				modelRef = resolveModelRequest(body.agent?.model ?? body.model);
+			} catch (error) {
+				if (error instanceof HttpError) throw error;
+				throw new HttpError(400, error.message);
+			}
 			const conversation = await harness.createConversation(
-				{ ownership: { kind: "ownerless" }, agent: { model: agentModel }, init: registerIn({ title: "新对话" }) },
+				{ ownership: { kind: "ownerless" }, agent: { model: modelRef }, init: registerIn({ title: "新对话", model: modelRefId(modelRef) }) },
 				ctx,
 			);
-			return sendJson(res, 201, { id: conversation.id });
+			return sendJson(res, 201, { id: conversation.id, model: modelRefId(modelRef) });
 		}
 	}
 	const shelf = method === "POST" && path.match(/^\/api\/conversations\/(\d+)\/(archive|restore|remove)$/);
@@ -554,11 +578,20 @@ async function route(req, res) {
 		});
 		return res.end(Buffer.from(part.data, "base64"));
 	}
-	const match = path.match(/^\/api\/conversations\/(\d+)\/(events|messages|fork|abort)$/);
+	const match = path.match(/^\/api\/conversations\/(\d+)\/(events|messages|fork|abort|view)$/);
 	if (match) {
 		const conversation = await getConversation(Number(match[1]));
 		const action = match[2];
 		if (method === "GET" && action === "events") return streamEvents(req, res, conversation);
+		if (method === "GET" && action === "view") {
+			// 只读快照 REST 化（供轮询式 adapter 使用）：结构与 SSE 的 view 事件 payload 一致
+			const view = await harness.observeConversation(conversation.id, { advance: () => {}, end: () => {} }, ctx);
+			try {
+				return sendJson(res, 200, await simplifyView(conversation.id, view.value));
+			} finally {
+				view.detach();
+			}
+		}
 		if (method === "POST" && action === "messages") {
 			// 附件以 base64 放在 JSON 里，10MB 附件编码后约 13.4MB
 			const body = await readBody(req, 14_000_000);
