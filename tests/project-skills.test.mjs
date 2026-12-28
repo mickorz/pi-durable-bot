@@ -26,7 +26,7 @@ test("list_workspace_files 剪枝拒绝目录且不深入符号链接目录", as
 		process.env.WORKSPACE_ROOT = ws;
 		const { ProjectSkills } = await import("../lib/project-skills.mjs");
 		const byName = Object.fromEntries(ProjectSkills.tools.map((tool) => [tool.name, tool]));
-		const listed = (await byName.list_workspace_files.execute({})).content[0].text;
+		const listed = (await byName.list_workspace_files.execute({})).output[0].text;
 		assert.match(listed, /src\/main\.js/);
 		assert.doesNotMatch(listed, /node_modules/);
 		assert.doesNotMatch(listed, /leak\.txt/);
@@ -43,12 +43,12 @@ test("read_workspace_file 按 line 分段读长文件并给出续读提示", asy
 		process.env.WORKSPACE_ROOT = ws;
 		const { ProjectSkills } = await import("../lib/project-skills.mjs");
 		const byName = Object.fromEntries(ProjectSkills.tools.map((tool) => [tool.name, tool]));
-		const page = (await byName.read_workspace_file.execute({ path: "long.md", line: 31 })).content[0].text;
+		const page = (await byName.read_workspace_file.execute({ path: "long.md", line: 31 })).output[0].text;
 		assert.match(page, /自第 31 行起，全文共 40 行/);
 		assert.match(page, /第31行内容/);
 		assert.doesNotMatch(page, /第1行内容/);
 		// 超出行数时空结果并明示读完
-		const past = (await byName.read_workspace_file.execute({ path: "long.md", line: 99 })).content[0].text;
+		const past = (await byName.read_workspace_file.execute({ path: "long.md", line: 99 })).output[0].text;
 		assert.match(past, /已超出全文共 40 行/);
 	} finally {
 		await rm(ws, { recursive: true, force: true });
@@ -126,7 +126,7 @@ test("工具经真实路径拦截 junction 或符号链接逃逸", async () => {
 	// 正常路径读写不受影响
 	await writeFile(join(root, "ws", "normal.txt"), "正常内容");
 	const read = await byName.read_workspace_file.execute({ path: "normal.txt" });
-	assert.match(read.content[0].text, /正常内容/);
+	assert.match(read.output[0].text, /正常内容/);
 });
 
 test("write_workspace_file 放行 knowledge 玩法目录并保护基线库", async () => {
@@ -137,7 +137,7 @@ test("write_workspace_file 放行 knowledge 玩法目录并保护基线库", asy
 		const byName = Object.fromEntries(ProjectSkills.tools.map((tool) => [tool.name, tool]));
 		// 玩法目录可写
 		const ok = await byName.write_workspace_file.execute({ path: "knowledge/曲靖飞小鸡麻将/ST-005-发牌.md", content: "# ST-005 发牌" });
-		assert.match(ok.content[0].text, /已写入 knowledge\/曲靖飞小鸡麻将/);
+		assert.match(ok.output[0].text, /已写入 knowledge\/曲靖飞小鸡麻将/);
 		// 基座、基线目录拒绝
 		await assert.rejects(
 			() => byName.write_workspace_file.execute({ path: "knowledge/云南麻将基座/ST-005-发牌.md", content: "x" }),
@@ -154,7 +154,7 @@ test("write_workspace_file 放行 knowledge 玩法目录并保护基线库", asy
 		);
 		// xtemp 仍可写
 		const keep = await byName.write_workspace_file.execute({ path: "xtemp/keep.txt", content: "x" });
-		assert.match(keep.content[0].text, /已写入 xtemp/);
+		assert.match(keep.output[0].text, /已写入 xtemp/);
 	} finally {
 		await rm(ws, { recursive: true, force: true });
 	}
@@ -182,13 +182,13 @@ test("run_project_script 拒绝 scripts 以外的路径与非 js 文件", async 
 			/只允许运行/,
 		);
 		const ok = await byName.run_project_script.execute({ path: "scripts/ok.js" });
-		const text = ok.content[0].text;
+		const text = ok.output[0].text;
 		assert.match(text, /退出码 0/);
 		assert.match(text, /脚本输出 true/); // cwd 必须是工作区根
 		const py = await byName.run_project_script.execute({ path: "scripts/hello.py" });
-		assert.match(py.content[0].text, /py 脚本输出 3/); // python 解释器链路真实可用
+		assert.match(py.output[0].text, /py 脚本输出 3/); // python 解释器链路真实可用
 		const mjs = await byName.run_project_script.execute({ path: "scripts/mod.mjs" });
-		assert.match(mjs.content[0].text, /mjs 输出 true/); // ESM 模块链路真实可用
+		assert.match(mjs.output[0].text, /mjs 输出 true/); // ESM 模块链路真实可用
 		// workspace 白名单：xtemp/tools 与 .opencode/skills 下 scripts 可跑，其余位置拒绝
 		await mkdir(join(ws, "xtemp", "tools"), { recursive: true });
 		await writeFile(join(ws, "xtemp", "tools", "local.js"), "console.log('工作区脚本', process.cwd() === process.env.WORKSPACE_ROOT);");
@@ -206,9 +206,9 @@ test("run_project_script 拒绝 scripts 以外的路径与非 js 文件", async 
 			/scripts 目录/,
 		);
 		const local = await byName.run_project_script.execute({ path: "xtemp/tools/local.js", scope: "workspace" });
-		assert.match(local.content[0].text, /工作区脚本 true/);
+		assert.match(local.output[0].text, /工作区脚本 true/);
 		const skillScript = await byName.run_project_script.execute({ path: ".opencode/skills/fam/scripts/check.js", scope: "workspace" });
-		assert.match(skillScript.content[0].text, /技能库脚本/);
+		assert.match(skillScript.output[0].text, /技能库脚本/);
 	} finally {
 		await rm(ws, { recursive: true, force: true });
 	}
