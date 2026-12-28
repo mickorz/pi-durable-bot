@@ -40,6 +40,7 @@
 - 请求体可选（空体合法）：
   - 模型：`{ "agent": { "model": { "provider": "demo", "modelId": "xxx" } } }`（pi-ai `ModelRef`）
     或简写 `{ "model": "demo/xxx" }`（`provider/modelId` 字符串）。
+  - 工作目录：`{ "agent": { "cwd": "<绝对路径>" } }`（可选，B 阶段前置补口）。设置后会话的 CodingTools（read/write/edit/bash）以该目录为执行环境基准；缺省用服务端 `WORKSPACE_ROOT` / 进程 cwd。
     - `LLM_MODEL` 恒为默认模型（`agent` 未指定模型时使用）；未注册的模型返回 `400 {"error":"未注册的模型：..."}`。
     - 其它字段忽略。
 
@@ -161,3 +162,17 @@ REST 化的当前快照，结构**与 SSE `view` 事件 payload 完全一致**�
 | `models()` / `hasModel()` | `GET /api/models` |
 
 > 说明：B 阶段 adapter 直接走 REST，不引 workflow-client SDK（SDK 面向 Workflow 七接口；会话 REST 更薄）。
+
+## 7. 会话执行能力（B 阶段前置补口）
+
+- 已安装 pi-durable 内置 `CodingTools`：`read` / `write` / `edit` / `bash`；工具的文件与进程操作走会话级 `agent.cwd` 对应的 `NodeExecutionEnv`。
+- 护栏（`lib/coding-guard.mjs`）：
+  - `write` / `edit`：目标必须落在会话 cwd 内，且相对路径以 `xtemp/` 或 `knowledge/` 开头；`knowledge` 路径段含「基座」「基线」时拒绝。
+  - `bash`：仅放行白名单命令（可带前导环境变量赋值）：
+    - `python[-3] -X utf8 -B .opencode/skills/**/*.py`
+    - `node .opencode/skills/**/*.{mjs,js,cjs}`
+    - `node tool-web/scripts/**/*.{mjs,js,cjs}`
+    其它命令返回 `Permission denied: shell 命令不在白名单`。
+  - `read`：不限制路径。
+- 子 Agent（`delegate`）：继承父会话模型与 cwd（同一任务工作区）。
+- 项目技能工具（`list_workspace_files` / `read_workspace_file` / `write_workspace_file` / `run_project_script`）优先使用会话 cwd 作为工作区根（`api.env.cwd`），未设置时回退 `WORKSPACE_ROOT`。

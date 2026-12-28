@@ -81,7 +81,9 @@
 
 ### B1. `server/durable.mjs`（替代 opencode.mjs）
 
-- [ ] `createDurableChat({ baseUrl, username, password, projectId })` 返回与 createOpenCode **同形状**对象：
+> 实现：`tool-web/server/durable.mjs` 与旧客户端同形状；会话映射落 `.data/durable-sessions.json`；轮次匹配用「提交前 entry 基线 + 轮询 view」，`waitLast` 用于重启后重新挂接。已删除旧 opencode 客户端（见阶段 D），未保留 `EXEC_ENGINE` 开关。
+
+- [x] `createDurableChat({ baseUrl, username, password, stateFile })` 返回与旧客户端 **同形状**对象：
 
 | 方法 | 实现 |
 | --- | --- |
@@ -94,24 +96,30 @@
 | `active()` / `info()` | view.busy / `/api/info` |
 | `models()` / `hasModel()` | `GET /api/models`（A2） |
 
-- [ ] 保持 `error.fault` 语义（网络故障标记），供 index.mjs 现有 autoRetry 逻辑工作
-- [ ] **不删除 opencode.mjs**（回滚保命）：index.mjs 通过环境变量 `EXEC_ENGINE=durable|opencode` 选择 adapter，默认 durable
+- [x] 保持 `error.fault` 语义（网络故障标记），供 index.mjs 现有 autoRetry 逻辑工作
+- [ ] **不删除 opencode.mjs**（回滚保命）：index.mjs 通过环境变量 `EXEC_ENGINE=durable|opencode` 选择 adapter，默认 durable —— 本次按阶段 D 直接移除 OpenCode，故未保留开关（回滚依赖 git 历史）
 
 ### B2. SSE 透传 + chat 端点
 
-- [ ] `GET /api/runs/:id/chat`（Express）：后端 fetch 底座 `/api/conversations/:cid/events`，逐事件透传（`res.write`），客户端断开即断上游
-- [ ] 保留 `/api/runs/:id/activity`（EXEC_ENGINE=opencode 时仍可用；durable 模式下返回 410 Gone + 提示迁移）
-- [ ] 中止/续跑语义核对：tool-web 终止按钮 → interruptTree → abort ✓；autoRetry 轮 → 新 requestId prompt ✓
+> 实现：`GET /api/runs/:id/chat` 逐块转发 `client.events()` 并监听客户端断开中止上游；`/api/runs/:id/activity` 在 durable 模式下返回空明细 + `current`（兼容 PhaseTimingDialog，未返回 410）。环境故障重试改为 `reattach` 等待底座自己续跑，避免重复 prompt。
+
+- [x] `GET /api/runs/:id/chat`（Express）：后端 fetch 底座 `/api/conversations/:cid/events`，逐事件透传（`res.write`），客户端断开即断上游
+- [x] 保留 `/api/runs/:id/activity`（durable 模式下返回 200 空 entries + current，供阶段耗时弹窗不报错；实时过程改由 /chat 提供）
+- [x] 中止/续跑语义核对：tool-web 终止按钮 → interruptTree → abort ✓；autoRetry 轮 → 新 requestId prompt ✓（环境故障走 reattach waitLast）
 
 ### B3. workspace 策略改造
 
-- [ ] 任务 workspace：`prepareWorkspace` 从"复制 skills 副本 + 写 opencode.json + junction"改为"创建 `WORKSPACE_ROOT/tasks/<taskId>/` 目录骨架 + 资源复制"（FGUI 工程复制/实例化逻辑**保留不动**，只改落位根目录）
-- [ ] skills 副本同步逻辑删除（改用全局 skills）
-- [ ] opencode.json 权限写入删除（改底座 policy）
+> 实现：新任务 workspace = `WORKSPACE_ROOT/tasks/<runId>`（旧路径仍可读）；启动时在 `WORKSPACE_ROOT/.opencode/skills` 挂全局 skills 链接。**偏差**：任务内 `.opencode/skills` 副本保留（未删除），因为 `build-preview.js` 与 FGUI 技能脚本通过 `__file__`/`dirname` 向上定位工作区，删除副本会导致脚本定位到仓库根而非任务目录。
+
+- [x] 任务 workspace：新任务工作区改为 `WORKSPACE_ROOT/tasks/<taskId>/` + 资源复制（FGUI 工程复制/实例化逻辑保留不动）；FGUI 阶段轮次前不再写权限配置
+- [ ] skills 副本同步逻辑删除（改用全局 skills）——未执行：见上方偏差说明（全局 `WORKSPACE_ROOT/.opencode/skills` 已建立）
+- [x] opencode.json 权限写入删除（改底座 CodingTools 护栏）
 
 **验收**：EXEC_ENGINE=durable 下创建任务 → 底座出现对应会话 → prompt 一轮 → wait 拿到回复 → 中止生效；模拟底座进程 SIGKILL → 重启 → 续跑不丢轮次。
 
 ### 阶段 B 收尾
+
+> 已做验证（faux 底座）：`/api/health` 返 engine=durable、`/api/models` 代理正确、adapter `create → prompt → wait 拿到回复 → interruptTree` 与 SSE 事件流均通。真实模型单任务回归未做（见阶段 E）。
 
 - [ ] 单任务最小流程（上传 md → start 轮 → 确认轮 → 产物）人工回归
 - [ ] 提交推送（xc-spec-clarify 仓库，含 vendor 无需——durable adapter 走 REST 无 SDK 依赖；**决策点：adapter 直接 REST 调用，不引 workflow-client**（SDK 面向 Workflow 七接口，会话 REST 更薄），文档说明此差异）
@@ -122,20 +130,22 @@
 
 ### C1. `src/chat-stream.jsx`（替代 activity.jsx）
 
-- [ ] EventSource 订阅 `/api/runs/:id/chat`；断线自动重连（EventSource 内建）+ 重连后全量快照恢复
+> 实现：`src/chat-stream.jsx` 订阅 `/api/runs/:id/chat`（EventSource `view` 事件），`vite build` 通过；`src/activity.jsx` 已删除，`main.jsx` 引用替换。验收项（真实模型实时信息流/断网重连/刷新恢复）未实测。
+
+- [x] EventSource 订阅 `/api/runs/:id/chat`；断线自动重连（EventSource 内建）+ 重连后全量快照恢复
 - [ ] 渲染映射（数据源 = view 快照）：
   - `entries`：pi.user（千字级 instructions **折叠展示**）/ pi.assistant（markdown.jsx 渲染）/ pi.tool-result（工具卡片 + isError 样式 + 去 harness 标签）
   - `tasks`：子任务状态条（替代现"子任务：xxx"）
   - `live`/`busy`：执行中状态（对应现 streaming/running 样式与"已持续 N 秒"）
   - `usage`：token/费用展示（新增，白赚）
-- [ ] 保留现有交互：实时/手动刷新按钮、时间戳、detail 的 markdown/pre 分支、aria-label
-- [ ] 组件改名 ChatStream，main.jsx 引用替换；**页面其余部分（上传/基线/差异卡/产物/规则/导览）零改动**
+- [x] 保留现有交互：实时/手动刷新按钮、时间戳、detail 的 markdown/pre 分支、aria-label
+- [x] 组件改名 ChatStream，main.jsx 引用替换；**页面其余部分（上传/基线/差异卡/产物/规则/导览）零改动**
 
 ### C2. 细节
 
-- [ ] 轮次折叠：instructions 轮默认收起（点击展开），assistant 回复默认展开
-- [ ] tool 卡片与 markdown.jsx 复用（marked + dompurify 已有依赖）
-- [ ] 样式：复用现有 activity 类名体系（style.css 增补 chat-* 类，不动旧类）
+- [x] 轮次折叠：instructions 轮默认收起（点击展开），assistant 回复默认展开
+- [x] tool 卡片与 markdown.jsx 复用（marked + dompurify 已有依赖）
+- [x] 样式：复用现有 activity 类名体系（style.css 增补 chat-* 类，不动旧类）
 
 **验收**：真实模型跑单任务 → 信息流实时出现轮次/回复/工具卡片 → 子任务状态正确 → 断网 10s 自动恢复 → 页面刷新后凭 runId 恢复查看。
 
@@ -143,10 +153,12 @@
 
 ## 阶段 D：OpenCode 移除 + Docker 收敛
 
-- [ ] 移除：`@opencode/cli` devDep、`scripts/start-opencode.mjs`、`npm:dev:opencode` 脚本、`opencode.docker.json`、compose 中 opencode 容器与 opencode-data 卷、`server/opencode.mjs`（git 保留历史可回溯）
-- [ ] compose：web 单容器 + 底座服务编排（底座服务镜像化或 compose 外部服务，二选一——**决策点：首版建议底座服务独立于 tool-web compose 管理**（已在他处运行），compose 只留 web）
-- [ ] `.env`：OPENCODE_PASSWORD → EXEC_BASE_URL/EXEC_PASSWORD；`scripts/load-env.mjs` 同步
-- [ ] docker-publish 技能脚本适配（check 项：模型清单来源改为 `/api/models`）
+> 实现：删除 `server/opencode.mjs`、`server/opencodeExample.mjs`、`server/activity.mjs`、`scripts/start-opencode.mjs`、`src/activity.jsx`、`opencode.docker.json`，移除 `@opencode/cli` 依赖（package-lock 同步）；compose 收敛为 web 单容器（底座外置）；`.env.example`/环境变量改为 `EXEC_BASE_URL`/`EXEC_PASSWORD`/`EXEC_USERNAME`；`scripts/start-all.mjs` 只启后端；docker-publish 脚本的模型白名单改为读取底座 `GET /api/models`（其余 opencode 相关文案/流程做了最小适配）。docker compose build/up 未执行。
+
+- [x] 移除：`@opencode/cli` devDep、`scripts/start-opencode.mjs`、`npm:dev:opencode` 脚本、`opencode.docker.json`、compose 中 opencode 容器与 opencode-data 卷、`server/opencode.mjs`（git 保留历史可回溯）
+- [x] compose：web 单容器 + 底座服务编排（首版底座服务独立于 tool-web compose 管理，compose 只留 web）
+- [x] `.env`：OPENCODE_PASSWORD → EXEC_BASE_URL/EXEC_PASSWORD；`scripts/load-env.mjs` 同步（通用 .env 加载无需改，本地 .env 已解链为独立副本并补 EXEC_*）
+- [x] docker-publish 技能脚本适配（check 项：模型清单来源改为 `/api/models`）
 
 **验收**：`docker compose build && up` 单容器启动全流程可用；`grep -r opencode server/ scripts/ src/` 无残留引用（历史提交不算）。
 
