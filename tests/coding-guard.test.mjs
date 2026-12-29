@@ -103,6 +103,8 @@ test("CodingTools 护栏：写入限 xtemp/knowledge、bash 限白名单脚本�
   // rev/tac/base64 等只读命令放行
   await assert.doesNotReject(() => bash.execute({ command: "rev xtemp/a.md" }, api, ctx));
   await assert.doesNotReject(() => bash.execute({ command: "base64 xtemp/a.md" }, api, ctx));
+  // /dev/null 作为参数不算越界路径
+  await assert.doesNotReject(() => bash.execute({ command: "grep -c xtemp /dev/null" }, api, ctx));
   // 未加引号的换行等同命令分隔，后面跟任意命令仍拒绝
   await assert.rejects(() => bash.execute({ command: "ls xtemp\nrm -rf /" }, api, ctx), /Permission denied/);
   // 拒绝：任意写/执行命令、重定向/管道等元字符、越出工作区的只读路径、敏感文件、非白名单脚本
