@@ -115,5 +115,29 @@ test("CodingTools 护栏：写入限 xtemp/knowledge、bash 限白名单脚本�
   await assert.rejects(() => bash.execute({ command: "python -c 'print(1)'" }, api, ctx), /Permission denied/);
   await assert.rejects(() => bash.execute({ command: "cat .env" }, api, ctx), /敏感路径|Permission denied/);
 
+  // FGUI 子 Agent 实际形态：mkdir -p / env 与前置赋值 / export / 变量路径 / skill 目录内相对脚本
+  await bash.execute({ command: "mkdir -p xtemp/out/gen/scratch" }, api, ctx);
+  await assert.doesNotReject(() => bash.execute({ command: "mkdir -p xtemp/out/gen/scratch/sub" }, api, ctx));
+  await assert.rejects(() => bash.execute({ command: "mkdir -p source/newdir" }, api, ctx), /只允许创建|Permission denied/);
+  await assert.rejects(() => bash.execute({ command: "mkdir -p ../outside-dir" }, api, ctx), /Permission denied/);
+  await assert.doesNotReject(() => bash.execute({ command: "env TEMP=xtemp/out/gen/scratch node .opencode/skills/demo/scripts/hi.mjs" }, api, ctx));
+  await assert.doesNotReject(() => bash.execute({ command: `export TEMP="${workspace}\\xtemp\\out\\gen\\scratch" TMP=xtemp/out/gen/scratch` }, api, ctx));
+  await assert.rejects(() => bash.execute({ command: "env TEMP=../outside node --version" }, api, ctx), /Permission denied/);
+  await assert.doesNotReject(() => bash.execute({ command: 'R="xtemp/out/gen"; ls "$R"' }, api, ctx));
+  await assert.doesNotReject(() => bash.execute({ command: 'F=xtemp/a.md; head -1 "$F"' }, api, ctx));
+  await assert.rejects(() => bash.execute({ command: 'R="../outside"; ls "$R"' }, api, ctx), /Permission denied/);
+  await assert.rejects(() => bash.execute({ command: 'ls "$UNKNOWN_DIR/x"' }, api, ctx), /未知变量|Permission denied/);
+  await assert.doesNotReject(() => bash.execute({ command: 'DG=.opencode/skills/demo && node "$DG/scripts/hi.mjs"' }, api, ctx));
+  await assert.doesNotReject(() => bash.execute({ command: 'cd .opencode/skills/demo && node scripts/hi.mjs' }, api, ctx));
+  await assert.rejects(() => bash.execute({ command: 'python -c "print(1)"' }, api, ctx), /不支持内联代码/);
+  const msysWorkspace = "/" + workspace[0].toLowerCase() + workspace.slice(2).replace(/\\/g, "/");
+  await assert.doesNotReject(() => bash.execute({ command: `cd "${msysWorkspace}" && ls xtemp` }, api, ctx));
+  await assert.rejects(() => bash.execute({ command: "cd /z/outside-not-allowed" }, api, ctx), /Permission denied/);
+  await assert.doesNotReject(() => bash.execute({ command: "for i in 1 2; do node .opencode/skills/demo/scripts/hi.mjs; done" }, api, ctx));
+  await assert.rejects(() => bash.execute({ command: "for i in 1; do ls $UNKNOWN_VAR; done" }, api, ctx), /未知变量|Permission denied/);
+  await assert.doesNotReject(() => bash.execute({ command: "python -X utf8 -B -m json.tool xtemp/a.md" }, api, ctx));
+  await assert.rejects(() => bash.execute({ command: "python -m json.tool xtemp/a.md xtemp/out.json" }, api, ctx), /只允许校验一个输入文件|Permission denied/);
+  await assert.rejects(() => bash.execute({ command: "python -m json.tool ../outside.json" }, api, ctx), /Permission denied/);
+
   await rm(dir, { recursive: true, force: true });
 });
