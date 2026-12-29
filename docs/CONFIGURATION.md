@@ -11,8 +11,8 @@
 | `LLM_API_KEY` | 空 | 实际 API Key，不提交到 Git |
 | `LLM_MODEL` | 空 | 模型 ID，须与 API 类型及服务商匹配 |
 | `LLM_MODELS` | 空 | 多模型清单：JSON 数组（`["demo/a","demo/b"]`）或逗号分隔 `provider/modelId`；`LLM_MODEL` 恒为默认模型（列表首项） |
-| `LLM_CONTEXT_WINDOW` | `128000` | 提供给模型目录的上下文窗口配置，并非真实配额保证 |
-| `LLM_MAX_TOKENS` | `8192` | 模型目录的最大输出 token 配置 |
+| `LLM_CONTEXT_WINDOW` | `1048576` | 提供给模型目录的上下文窗口配置，并非真实配额保证 |
+| `LLM_MAX_TOKENS` | `32768` | 模型目录的最大输出 token 配置 |
 | `DEMO_PASSWORD` | 空 | HTTP Basic Auth 密码；生产模式必须配置，用户名固定 `demo` |
 | `HOST_PORT` | `3300` | Docker 映射到宿主机 `127.0.0.1` 的端口 |
 | `NOTIFY_WEBHOOK_URL` | 空 | 通用 Webhook 或飞书机器人的完整 URL，含签名时视为敏感凭据 |
