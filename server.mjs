@@ -287,6 +287,7 @@ async function streamEvents(req, res, conversation) {
 	// 先挂好清理，异步准备期间断开也能释放
 	let closed = false;
 	let view = null;
+	let current = null;
 	let unsubscribe = null;
 	let unsubscribeGraph = null;
 	let timer = null;
@@ -318,7 +319,8 @@ async function streamEvents(req, res, conversation) {
 		try {
 			do {
 				dirty = false;
-				const payload = await simplifyView(conversation.id, view.value);
+				if (!current) return;
+				const payload = await simplifyView(conversation.id, current);
 				if (closed) return;
 				if (!res.write(`event: view\ndata: ${JSON.stringify(payload)}\n\n`)) {
 					await new Promise((resolve) => res.once("drain", resolve).once("close", resolve));
@@ -335,7 +337,12 @@ async function streamEvents(req, res, conversation) {
 		if (!timer && !closed) timer = setTimeout(push, 150);
 	};
 
-	view = await harness.observeConversation(conversation.id, { advance: () => schedule(), end: () => {} }, ctx);
+	// 1.8.0 的 Observation.value 固定为挂载时快照；后续更新只从 advance(call) 的 call.value 获取
+	view = await harness.observeConversation(conversation.id, {
+		advance: (call) => { if (call?.kind === "value") { current = call.value; schedule(); } },
+		end: () => {},
+	}, ctx);
+	current = view.value;
 	if (closed) return view.detach();
 	unsubscribe = view.detach;
 	const graphListener = () => schedule();
