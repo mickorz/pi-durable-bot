@@ -2142,14 +2142,11 @@ button, input, textarea {
 }
 
 
-/* Agent Profiler 面板（P1C-6） */
-.profiler-panel { position: absolute; inset: 0; display: none; flex-direction: column; background: #11151c; z-index: 30; }
-.profiler-toolbar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: #1a2130; color: #9fb0c3; font-size: 12px; border-bottom: 1px solid #2a3242; }
 
 
 /* Profiler 入口按钮（P1C-6 宿主集成） */
 .chat-header { display: flex; align-items: center; gap: 12px; position: relative; z-index: 40; }
 .chat-header-title { flex: 0 1 auto; }
 .chat-header-meta { flex: 1 1 auto; }
-.btn-profiler { margin-left: auto; padding: 4px 12px; border: 1px solid #2a3242; border-radius: 6px; background: #1a2130; color: #8ab4f8; cursor: pointer; font-size: 12px; }
-.btn-profiler:hover { background: #232c3d; border-color: #3f7ad6; }
+.btn-profiler { margin-left: auto; padding: 4px 12px; border: 1px solid #2a3242; border-radius: 6px; background: #1a2130; color: #8ab4f8; cursor: pointer; font-size: 12px; text-decoration: none; }
+.btn-profiler:hover { background: #232c3d; border-color: #3f7ad6; color: #8ab4f8; }
