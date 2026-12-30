@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Profiler DevTools</title>
+<style>
+	body { font-family: ui-sans-serif, system-ui, sans-serif; margin: 16px; background: #11151c; color: #d7dde6; }
+	h1 { font-size: 18px; } h2 { font-size: 14px; margin: 18px 0 8px; color: #9fb0c3; }
+	table { border-collapse: collapse; width: 100%; font-size: 12px; }
+	th, td { border: 1px solid #2a3242; padding: 4px 8px; text-align: left; }
+	th { background: #1a2130; }
+	.tl { border: 1px solid #2a3242; padding: 8px; }
+	.tl-row { position: relative; height: 18px; margin: 2px 0; background: #161c26; }
+	.tl-bar { position: absolute; height: 12px; top: 3px; border-radius: 3px; background: #3f7ad6; cursor: pointer; min-width: 2px; }
+	.tl-bar.ok { background: #3f7ad6; } .tl-bar.error { background: #d6575f; } .tl-bar.canceled { background: #8a8f98; }
+	.tl-bar.running { background: repeating-linear-gradient(45deg, #d6a53f, #d6a53f 6px, #8f6a1f 6px, #8f6a1f 12px); }
+	.tl-label { position: absolute; left: 4px; top: 2px; font-size: 11px; color: #cdd8e4; pointer-events: none; }
+	.tl-agent { margin-top: 10px; font-size: 12px; color: #9fb0c3; }
+	.badge { display: inline-block; padding: 1px 6px; margin-right: 6px; border-radius: 3px; background: #1a2130; font-size: 11px; }
+	.tip { font-size: 11px; color: #8a95a5; margin: 4px 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<link rel="stylesheet" href="/bundle.css" />
+<script src="/bundle.js"></script>
+</body>
+</html>

@@ -16,6 +16,68 @@ import { WechatChannel, WechatState } from "./lib/wechat.mjs";
 import { AttachmentError, buildUserContent, imageAt, parseAttachments, splitUserContent } from "./lib/attachments.mjs";
 import { modelRefId, parseModelToken } from "./lib/models.mjs";
 import { handleWorkflowApi } from "./lib/workflow-api.mjs";
+import { readAllEvents, buildSnapshot, queryEvents, listRuns, assembleSpans, exportChromeTrace } from "@mickorz/trace-node";
+
+// Agent Profiler 查询：trace spool 目录（data/traces，agent.mjs 装配时写入）；只读
+const profilerSpoolDir = new URL("./data/traces/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const PROFILER_SESSION = "assistant";
+const SSE_INTERVAL_MS = 500;
+
+async function handleProfilerApi(req, res, url, method, path) {
+	if (method !== "GET") throw new HttpError(405, "Profiler 查询只读");
+	const { events, badLines } = readAllEvents(profilerSpoolDir, PROFILER_SESSION);
+	if (path === "/api/snapshot") {
+		const snap = buildSnapshot(events);
+		return sendJsonOk(res, { ...snap, badLines, partial: badLines > 0 });
+	}
+	if (path === "/api/runs") return sendJsonOk(res, { runs: listRuns(events) });
+	if (path === "/api/events") {
+		const q = queryEvents(events, {
+			after: Number(url.searchParams.get("after") ?? 0),
+			limit: Math.min(1000, Number(url.searchParams.get("limit") ?? 500)),
+			agentId: url.searchParams.get("agentId") ?? undefined,
+			kind: url.searchParams.get("kind") ?? undefined,
+			spanId: url.searchParams.get("spanId") ?? undefined,
+		});
+		return sendJsonOk(res, q);
+	}
+	if (path === "/api/profiler/debug") {
+		const sink = globalThis.__profilerSink;
+		return sendJsonOk(res, { hasSink: sink != null, diagnostics: sink?.diagnostics?.() ?? null, mode: sink?.mode ?? null });
+	}
+	if (path === "/api/export/chrome") {
+		const { spans, running } = assembleSpans(events);
+		const { traceEvents } = exportChromeTrace(spans, running);
+		res.writeHead(200, { "content-type": "application/json", "content-disposition": 'attachment; filename="trace.chrome.json"' });
+		return res.end(JSON.stringify({ traceEvents }));
+	}
+	if (path === "/api/stream") {
+		// SSE 批量增量（500ms；客户端断开即停，绝不反压执行进程）
+		res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
+		let cursor = Number(url.searchParams.get("after") ?? 0);
+		const timer = setInterval(() => {
+			try {
+				const { events: fresh } = readAllEvents(profilerSpoolDir, PROFILER_SESSION);
+				const q = queryEvents(fresh, { after: cursor, limit: 500 });
+				cursor = q.cursor;
+				res.write(`data: ${JSON.stringify({ events: q.events, cursor: q.cursor, hasMore: q.hasMore })}\n\n`);
+				const snap = buildSnapshot(fresh);
+				res.write(`event: snapshot\ndata: ${JSON.stringify({ cursor: snap.cursor, running: snap.running, counts: snap.counts })}\n\n`);
+			} catch (err) {
+				res.write(`event: error\ndata: ${JSON.stringify({ message: String(err).slice(0, 200) })}\n\n`);
+			}
+		}, SSE_INTERVAL_MS);
+		req.on("close", () => clearInterval(timer));
+		return;
+	}
+	throw new HttpError(404, "Profiler 接口不存在");
+}
+
+function sendJsonOk(res, data) {
+	res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+	res.end(JSON.stringify(data));
+}
+
 import { SubagentAgentTools } from "@mickorz/durable-workflow/subagent-tools";
 
 const { harness, root, agentModel, modelLabel, models } = await openAgent(ctx);
@@ -44,6 +106,10 @@ const staticAssets = {
 	"/app.js": { file: publicFile("app.js"), type: "text/javascript; charset=utf-8" },
 	"/v3.js": { file: publicFile("v3.js"), type: "text/javascript; charset=utf-8" },
 	"/failures.js": { file: publicFile("failures.js"), type: "text/javascript; charset=utf-8" },
+	"/profiler/": { file: publicFile("profiler/index.html"), type: "text/html; charset=utf-8" },
+	"/profiler/index.html": { file: publicFile("profiler/index.html"), type: "text/html; charset=utf-8" },
+	"/profiler/bundle.js": { file: publicFile("profiler/bundle.js"), type: "text/javascript; charset=utf-8" },
+	"/profiler/bundle.css": { file: publicFile("profiler/bundle.css"), type: "text/css; charset=utf-8" },
 };
 
 class HttpError extends Error {
@@ -360,6 +426,12 @@ async function route(req, res) {
 	// I4：Workflow REST API（/api/workflows*）——鉴权已由外层 authorized + 同源检查完成
 	if (path === "/api/workflows" || path.startsWith("/api/workflows/")) {
 		await handleWorkflowApi(req, res, url, method);
+		return;
+	}
+
+	// Agent Profiler 查询 API（/api/profiler*）——只读本地 trace spool，鉴权同外层
+	if (path.startsWith("/api/profiler") || path === "/api/snapshot" || path === "/api/runs" || path === "/api/events" || path === "/api/stream" || path === "/api/export/chrome") {
+		await handleProfilerApi(req, res, url, method, path);
 		return;
 	}
 

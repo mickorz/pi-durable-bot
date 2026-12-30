@@ -2140,3 +2140,8 @@ button, input, textarea {
     max-height: calc(100vh - 120px) !important;
   }
 }
+
+
+/* Agent Profiler 面板（P1C-6） */
+.profiler-panel { position: absolute; inset: 0; display: none; flex-direction: column; background: #11151c; z-index: 30; }
+.profiler-toolbar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: #1a2130; color: #9fb0c3; font-size: 12px; border-bottom: 1px solid #2a3242; }

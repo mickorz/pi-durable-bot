@@ -83,6 +83,17 @@
         </div>
       </div>
 
+      <!-- Agent Profiler 面板（默认隐藏；P1C-6 宿主集成） -->
+      <section class="profiler-panel" id="profiler-panel" style="display: none;">
+        <div class="profiler-toolbar">
+          <span>Agent Profiler（timing 档 · data/traces）</span>
+          <span style="flex:1"></span>
+          <a href="/profiler/" target="_blank" rel="noopener" style="color:#8ab4f8;font-size:12px">新窗口打开</a>
+          <button class="btn-abort" onclick="toggleProfiler(false)">关闭</button>
+        </div>
+        <iframe id="profiler-frame" src="/profiler/" style="width:100%;height:calc(100% - 36px);border:0;background:#11151c"></iframe>
+      </section>
+
       <!-- 消息流容器 -->
       <section class="messages-container" id="messages-container" aria-live="polite">
         <!-- 动态渲染 -->

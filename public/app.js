@@ -2231,3 +2231,19 @@
     window.triggerFileInput = triggerFileInput;
     window.removePendingAttachment = removePendingAttachment;
     window.showToast = showToast;
+
+
+// Agent Profiler 面板切换（P1C-6 宿主集成）：显示时隐藏消息流，iframe 每次打开重新加载以取最新数据
+function toggleProfiler(show) {
+	const panel = document.getElementById("profiler-panel");
+	const messages = document.getElementById("messages-container");
+	if (!panel || !messages) return;
+	panel.style.display = show ? "flex" : "none";
+	messages.style.display = show ? "none" : "";
+	if (show) {
+		const frame = document.getElementById("profiler-frame");
+		frame.src = "/profiler/?t=" + Date.now();
+		panel.style.flexDirection = "column";
+	}
+}
+window.toggleProfiler = toggleProfiler;

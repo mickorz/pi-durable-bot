@@ -22,7 +22,9 @@
     "@earendil-works/pi-schema": "1.8.0",
     "@ghita-m/pi-durable-subagents": "1.1.0",
     "@mickorz/workflow-core": "0.1.0",
-    "@mickorz/durable-workflow": "0.2.0"
+    "@mickorz/durable-workflow": "file:../m-stack/packages/durable-workflow",
+    "@mickorz/trace-core": "file:../m-stack/packages/trace-core",
+    "@mickorz/trace-node": "file:../m-stack/packages/trace-node"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
