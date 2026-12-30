@@ -16,7 +16,7 @@ import { WechatChannel, WechatState } from "./lib/wechat.mjs";
 import { AttachmentError, buildUserContent, imageAt, parseAttachments, splitUserContent } from "./lib/attachments.mjs";
 import { modelRefId, parseModelToken } from "./lib/models.mjs";
 import { handleWorkflowApi } from "./lib/workflow-api.mjs";
-import { readAllEvents, buildSnapshot, queryEvents, listRuns, assembleSpans, exportChromeTrace } from "@mickorz/trace-node";
+import { readAllEvents, buildSnapshot, queryEvents, listRuns, assembleSpans, exportChromeTrace, growthAttribution, compactionAnalysis, detectAnomalies, diffContextSnapshots, attemptAnalysis, drillDown } from "@mickorz/trace-node";
 
 // Agent Profiler 查询：trace spool 目录（data/traces，agent.mjs 装配时写入）；只读
 const profilerSpoolDir = new URL("./data/traces/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -32,6 +32,26 @@ async function handleProfilerApi(req, res, url, method, path) {
 		return sendJsonOk(res, { ...snap, badLines, partial: badLines > 0 });
 	}
 	if (path === "/api/runs") return sendJsonOk(res, { runs: listRuns(events) });
+	if (path === "/api/profiler/analysis") {
+		// P2 归因分析：增长排行（CTX-05）/ 压缩分析（CMP-03/04）/ 异常规则（CTX-08）/ 快照 diff（CTX-07）/ attempt 序列
+		const { spans } = assembleSpans(events);
+		const ctxEvents = events.filter((e) => e.kind === "context.build");
+		return sendJsonOk(res, {
+			growth: growthAttribution(events, spans),
+			compaction: compactionAnalysis(events, spans),
+			anomalies: detectAnomalies(ctxEvents),
+			snapshotDiff: diffContextSnapshots(ctxEvents).slice(-20),
+			attempts: attemptAnalysis(events).slice(0, 20),
+		});
+	}
+	if (path === "/api/profiler/drill") {
+		// CTX-06 来源下钻：按 sourceId 检索关联事件与 span（正文不返回，NFR-09）
+		const sourceId = url.searchParams.get("sourceId");
+		if (!sourceId) throw new HttpError(400, "缺少 sourceId");
+		const { spans } = assembleSpans(events);
+		const hit = drillDown(events, spans, sourceId);
+		return sendJsonOk(res, { sourceId, ...hit });
+	}
 	if (path === "/api/events") {
 		const q = queryEvents(events, {
 			after: Number(url.searchParams.get("after") ?? 0),
