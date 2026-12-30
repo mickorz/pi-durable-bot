@@ -971,6 +971,17 @@
         open.appendChild(time);
         item.appendChild(open);
 
+        // Profiler 跳转（P1C-6 对话级关联）：新标签页打开该对话的时间线/上下文/事件
+        const prof = document.createElement('a');
+        prof.className = 'conv-profiler-link';
+        prof.href = '/profiler/?traceId=conv-' + c.id;
+        prof.target = '_blank';
+        prof.rel = 'noopener';
+        prof.textContent = '⚡';
+        prof.title = '查看该对话的 Profiler（时间线 / 上下文 / 事件）';
+        prof.onclick = (ev) => ev.stopPropagation();
+        item.appendChild(prof);
+
         if (confirming) {
           const confirm = document.createElement('div');
           confirm.className = 'conv-confirm';

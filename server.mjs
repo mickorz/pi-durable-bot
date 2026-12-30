@@ -26,8 +26,9 @@ const SSE_INTERVAL_MS = 500;
 async function handleProfilerApi(req, res, url, method, path) {
 	if (method !== "GET") throw new HttpError(405, "Profiler 查询只读");
 	const { events, badLines } = readAllEvents(profilerSpoolDir, PROFILER_SESSION);
+	const focusTraceId = url.searchParams.get("traceId") ?? undefined;
 	if (path === "/api/snapshot") {
-		const snap = buildSnapshot(events);
+		const snap = buildSnapshot(events, focusTraceId);
 		return sendJsonOk(res, { ...snap, badLines, partial: badLines > 0 });
 	}
 	if (path === "/api/runs") return sendJsonOk(res, { runs: listRuns(events) });
@@ -38,6 +39,7 @@ async function handleProfilerApi(req, res, url, method, path) {
 			agentId: url.searchParams.get("agentId") ?? undefined,
 			kind: url.searchParams.get("kind") ?? undefined,
 			spanId: url.searchParams.get("spanId") ?? undefined,
+			traceId: focusTraceId,
 		});
 		return sendJsonOk(res, q);
 	}

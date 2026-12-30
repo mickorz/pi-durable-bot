@@ -2150,3 +2150,9 @@ button, input, textarea {
 .chat-header-meta { flex: 1 1 auto; }
 .btn-profiler { margin-left: auto; padding: 4px 12px; border: 1px solid #2a3242; border-radius: 6px; background: #1a2130; color: #8ab4f8; cursor: pointer; font-size: 12px; text-decoration: none; }
 .btn-profiler:hover { background: #232c3d; border-color: #3f7ad6; color: #8ab4f8; }
+
+
+/* 会话列表 Profiler 跳转链接（P1C-6） */
+.conv-profiler-link { position: absolute; right: 8px; top: 6px; font-size: 11px; color: #8ab4f8; text-decoration: none; opacity: 0; transition: opacity 0.15s; z-index: 2; }
+.conversation-item:hover .conv-profiler-link { opacity: 1; }
+.conversation-item { position: relative; }
