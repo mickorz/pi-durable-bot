@@ -22,7 +22,18 @@
 </style>
 </head>
 <body>
+<div id="err-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:#7a1f24;color:#ffd9db;font-size:12px;padding:8px;white-space:pre-wrap;font-family:monospace;max-height:40%;overflow:auto"></div>
 <div id="root"></div>
+<script>
+window.__profilerErrors = [];
+function __showErr(msg) {
+	window.__profilerErrors.push(msg);
+	var b = document.getElementById("err-banner");
+	if (b) { b.style.display = "block"; b.textContent = window.__profilerErrors.join("\n---\n").slice(0, 4000); }
+}
+window.addEventListener("error", function (e) { __showErr((e.error && e.error.stack) || e.message || "unknown error"); });
+window.addEventListener("unhandledrejection", function (e) { __showErr("unhandledrejection: " + ((e.reason && e.reason.stack) || e.reason)); });
+</script>
 <link rel="stylesheet" href="./bundle.css" />
 <script src="./bundle.js"></script>
 </body>
