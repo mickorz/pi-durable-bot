@@ -2247,3 +2247,10 @@ function toggleProfiler(show) {
 	}
 }
 window.toggleProfiler = toggleProfiler;
+
+// Profiler 按钮状态切换：面板可见时点击即返回聊天区（header 按钮与面板内关闭按钮共用）
+function profilerToggle() {
+	const panel = document.getElementById("profiler-panel");
+	toggleProfiler(panel.style.display !== "flex");
+}
+window.profilerToggle = profilerToggle;
