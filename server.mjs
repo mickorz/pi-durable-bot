@@ -33,13 +33,26 @@ async function handleProfilerApi(req, res, url, method, path) {
 	}
 	if (path === "/api/runs") return sendJsonOk(res, { runs: listRuns(events) });
 	if (path === "/api/profiler/analysis") {
-		// P2 归因分析：增长排行（CTX-05）/ 压缩分析（CMP-03/04）/ 异常规则（CTX-08）/ 快照 diff（CTX-07）/ attempt 序列
+		// P2 归因分析：增长排行（CTX-05，支持 delta/cumulative 口径切换）/ 压缩分析（CMP-03/04）/ 异常规则（CTX-08，阈值可调）/ 快照 diff（CTX-07）/ attempt 序列
 		const { spans } = assembleSpans(events);
 		const ctxEvents = events.filter((e) => e.kind === "context.build");
+		let rules = undefined;
+		const rulesParam = url.searchParams.get("rules");
+		if (rulesParam) {
+			try {
+				const parsed = JSON.parse(rulesParam);
+				rules = {
+					growthTokensAtLeast: Number(parsed.growthTokensAtLeast) || undefined,
+					usagePercentAtLeast: Number(parsed.usagePercentAtLeast) || undefined,
+					consecutiveGrowthRounds: Number(parsed.consecutiveGrowthRounds) || undefined,
+				};
+			} catch { /* 非法 rules 参数走默认阈值 */ }
+		}
+		const growthMode = url.searchParams.get("growthMode") === "cumulative" ? "cumulative" : "delta";
 		return sendJsonOk(res, {
-			growth: growthAttribution(events, spans),
+			growth: growthAttribution(events, spans, growthMode),
 			compaction: compactionAnalysis(events, spans),
-			anomalies: detectAnomalies(ctxEvents),
+			anomalies: detectAnomalies(ctxEvents, rules),
 			snapshotDiff: diffContextSnapshots(ctxEvents).slice(-20),
 			attempts: attemptAnalysis(events).slice(0, 20),
 		});
