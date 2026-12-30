@@ -62,7 +62,7 @@
       <header class="chat-header">
         <h2 class="chat-header-title" id="desktop-current-title">新对话</h2>
         <span class="chat-header-meta" id="desktop-current-meta"></span>
-        <button class="btn-profiler" id="btn-profiler" onclick="toggleProfiler(true)" title="Agent Profiler：会话时间线 / 上下文曲线 / 事件流">⚡ Profiler</button>
+        <button class="btn-profiler" id="btn-profiler" onclick="profilerToggle()" title="Agent Profiler：会话时间线 / 上下文曲线 / 事件流">⚡ Profiler</button>
       </header>
 
       <!-- 子 Agent 提示条 -->
@@ -90,7 +90,7 @@
           <span>Agent Profiler（timing 档 · data/traces）</span>
           <span style="flex:1"></span>
           <a href="/profiler/" target="_blank" rel="noopener" style="color:#8ab4f8;font-size:12px">新窗口打开</a>
-          <button class="btn-abort" onclick="toggleProfiler(false)">关闭</button>
+          <button class="btn-abort" onclick="profilerToggle()">✕ 返回聊天</button>
         </div>
         <iframe id="profiler-frame" src="/profiler/" style="width:100%;height:calc(100% - 36px);border:0;background:#11151c"></iframe>
       </section>

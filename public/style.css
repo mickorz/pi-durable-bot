@@ -2148,7 +2148,7 @@ button, input, textarea {
 
 
 /* Profiler 入口按钮（P1C-6 宿主集成） */
-.chat-header { display: flex; align-items: center; gap: 12px; }
+.chat-header { display: flex; align-items: center; gap: 12px; position: relative; z-index: 40; }
 .chat-header-title { flex: 0 1 auto; }
 .chat-header-meta { flex: 1 1 auto; }
 .btn-profiler { margin-left: auto; padding: 4px 12px; border: 1px solid #2a3242; border-radius: 6px; background: #1a2130; color: #8ab4f8; cursor: pointer; font-size: 12px; }
