@@ -704,6 +704,8 @@ async function route(req, res) {
 				{ type: "input", content, requestId, whenBusy: body.mode === "steer" ? "steer" : "followUp" },
 				ctx,
 			);
+			// Profiler 对话关联：直接对话（无 dispatch）的 generation task 归属最近活跃会话
+			if (conversation.id != null) globalThis.__profilerSetLastConv?.(conversation.id);
 			await updateTitle(conversation.id, (text || `[附件] ${files[0].name}`).slice(0, 20));
 			return sendJson(res, 202, { submissionId: submission.id });
 		}
