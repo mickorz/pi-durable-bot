@@ -1,0 +1,226 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "anchors.schema.json",
+  "title": "FGUIAnchors",
+  "description": "S2 工程事实契约：ST 点名参照物在工程 XML 的真实几何 + 复用候选清单；作为关系推导参照物的 anchor 必带 sanity（02#八）。",
+  "type": "object",
+  "required": [
+    "batch_id",
+    "st_file",
+    "anchors",
+    "missing"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "pattern": "^st[0-9]+$"
+    },
+    "st_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "anchors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule_id",
+          "element_id",
+          "name",
+          "xml_path",
+          "host_instance_path",
+          "seat",
+          "xy",
+          "size",
+          "evidence_id",
+          "sanity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "xml_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "host_instance_path": {
+            "type": "string"
+          },
+          "seat": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "self",
+              "top",
+              "left",
+              "right",
+              null
+            ]
+          },
+          "xy": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "size": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "pivot": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "scale": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          },
+          "evidence_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sanity": {
+            "type": "object",
+            "description": "参照物量级/位置 sanity（02#八）；review 未裁决不得作为唯一参照物。",
+            "required": [
+              "status",
+              "reason",
+              "knowledge_ref"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "review"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "knowledge_ref": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "rule_id",
+          "element_id",
+          "name",
+          "reason"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "xml_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "host_instance_path": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seat": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "facts": {
+      "type": "object",
+      "description": "每批事实输入（零常量契约，06#一 分工铁律）：canvas 来自 base_manifest.screen_size；engine_anchors 来自 supplement 手工事实（source=用户补充）。S6 断言从这里读画布/工程外参照，脚本不内嵌常量。",
+      "additionalProperties": false,
+      "properties": {
+        "canvas": {
+          "type": "object",
+          "required": ["size", "center", "source"],
+          "additionalProperties": false,
+          "properties": {
+            "size": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+            "center": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+            "source": {"type": "string", "minLength": 1}
+          }
+        },
+        "engine_anchors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "rect", "center", "size", "source", "knowledge_ref"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "rect": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
+              "center": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+              "size": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+              "pivot": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+              "aliases": {"type": "array", "items": {"type": "string"}},
+              "source": {"type": "string", "minLength": 1},
+              "knowledge_ref": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    }
+  }
+}

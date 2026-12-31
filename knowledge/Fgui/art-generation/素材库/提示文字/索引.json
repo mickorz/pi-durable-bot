@@ -1,0 +1,537 @@
+{
+  "schema": "fgui_asset_category_v2",
+  "id": "prompt_text",
+  "name": "提示文字",
+  "assets": [
+    {
+      "id": "asset_select_popup_title",
+      "name": "选择弹窗-标题文字",
+      "prompt_desc": "标题字",
+      "file": "提示文字/选择弹窗_标题.png",
+      "sha256": "6f859b354550c201c721b5d995e59fd679c7ddef75eefcaf702d796b331632d3",
+      "category": "提示文字",
+      "component": "弹窗标题",
+      "text": "请选择打漂倍数",
+      "imageSize": {
+        "width": 265,
+        "height": 44
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "圆润粗体（FZZhunYuan-M02S）",
+        "color": "浅青白渐变填充，深色描边，带青色外发光",
+        "keywords": [
+          "标题文字",
+          "浅青",
+          "描边",
+          "发光",
+          "圆体",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "弹窗标题",
+        "选项/确认类弹窗标题",
+        "提示性弹窗标题"
+      ],
+      "relatedLayouts": [
+        "layout_select_popup"
+      ],
+      "relatedAssets": [
+        "asset_select_popup_bg",
+        "asset_select_popup_btn_green",
+        "asset_select_popup_btn_orange"
+      ],
+      "tags": [
+        "提示文字",
+        "标题",
+        "选择弹窗",
+        "请选择打漂倍数",
+        "描边",
+        "发光"
+      ],
+      "variant": "默认",
+      "visual_type": "艺术字",
+      "psd": "提示文字/选择弹窗_标题.psd"
+    },
+    {
+      "id": "asset_text_bupiao_gold",
+      "name": "艺术字-不漂（金色）",
+      "prompt_desc": "金色艺术字",
+      "file": "提示文字/局内文字提示1.png",
+      "sha256": "51b28cdab4402923989b520a291974cc48f07112806ee3a8d13c086ee49d9826",
+      "category": "提示文字",
+      "component": "局内提示",
+      "text": "不漂",
+      "imageSize": {
+        "width": 126,
+        "height": 75
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "粗体艺术字，笔画圆润饱满",
+        "color": "金黄到浅黄渐变填充，棕橙色粗描边，带轻微立体阴影",
+        "keywords": [
+          "金色",
+          "黄字",
+          "粗描边",
+          "立体",
+          "大号艺术字",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "金色选项文字",
+        "选中/高亮状态文案",
+        "弹窗或面板中的强调标题字"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [
+        "asset_select_popup_btn_green"
+      ],
+      "tags": [
+        "提示文字",
+        "艺术字",
+        "不漂",
+        "金色",
+        "描边",
+        "高亮",
+        "局内文字提示"
+      ],
+      "variant": "默认",
+      "visual_type": "艺术字",
+      "psd": null
+    },
+    {
+      "id": "asset_text_hu21_gold",
+      "name": "艺术字-胡21次（金色）",
+      "prompt_desc": "金色计数艺术字",
+      "file": "提示文字/文字-结算界面-正面.png",
+      "sha256": "f237145d256a7a80b9edf4cf0b9f834dce7d2e0394de66e031fc1d4b07535a37",
+      "category": "提示文字",
+      "component": "结算提示",
+      "text": "胡21次",
+      "imageSize": {
+        "width": 92,
+        "height": 33
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "小号粗体艺术字",
+        "color": "浅黄到金黄渐变填充，深棕橙色粗描边，带暖色外发光",
+        "keywords": [
+          "金色",
+          "小号文字",
+          "粗描边",
+          "发光",
+          "计数标签",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "对局结算中的次数高亮提示",
+        "统计/计数标签（暖色强调）",
+        "金色系小型提示文字"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [
+        "asset_text_beiqianggang_blue"
+      ],
+      "tags": [
+        "提示文字",
+        "艺术字",
+        "胡21次",
+        "金色",
+        "描边",
+        "发光",
+        "计数",
+        "对局结算",
+        "正向"
+      ],
+      "variant": "正面",
+      "visual_type": "艺术字",
+      "psd": null
+    },
+    {
+      "id": "asset_text_call_transfer_blue",
+      "name": "艺术字-呼叫转移（蓝色）",
+      "prompt_desc": "蓝色艺术字",
+      "file": "提示文字/局内文字提示2.png",
+      "sha256": "73c432c46638ccbe9bbac2b7dc9ec60e01ca4bc8ac73a8be8259b6593d05fb2e",
+      "category": "提示文字",
+      "component": "局内提示",
+      "text": "呼叫转移",
+      "imageSize": {
+        "width": 225,
+        "height": 73
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "斜体粗黑艺术字，字形有动感",
+        "color": "浅蓝到亮蓝渐变填充，深蓝描边，带蓝色外发光和柔和阴影",
+        "keywords": [
+          "蓝色",
+          "斜体",
+          "大标题",
+          "粗描边",
+          "发光",
+          "技能名",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "功能/技能名称标题",
+        "功能入口横幅标题",
+        "蓝色系强调标题"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [],
+      "tags": [
+        "提示文字",
+        "艺术字",
+        "呼叫转移",
+        "蓝色",
+        "斜体",
+        "标题",
+        "技能",
+        "局内文字提示"
+      ],
+      "variant": "默认",
+      "visual_type": "艺术字",
+      "psd": null
+    },
+    {
+      "id": "asset_text_huang_blue",
+      "name": "艺术字-荒（蓝色）",
+      "prompt_desc": "蓝色单字艺术字",
+      "file": "提示文字/结算文字_输.png",
+      "sha256": "6713681636cb79d99ccf066170dab412ada0b56ffd41e45e4b23c42a44078a9f",
+      "category": "提示文字",
+      "component": "结算文字",
+      "text": "荒",
+      "imageSize": {
+        "width": 135,
+        "height": 134
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "大号单字艺术字，笔画粗壮圆润",
+        "color": "青色到浅蓝渐变填充，蓝色外发光/投影，无深色描边",
+        "keywords": [
+          "蓝色",
+          "单字",
+          "大号",
+          "发光",
+          "状态字",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "状态/判定标签（如“荒”）",
+        "大号单字强调或印章式提示",
+        "蓝色系状态提示"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [
+        "asset_text_huang_gold"
+      ],
+      "tags": [
+        "提示文字",
+        "艺术字",
+        "荒",
+        "蓝色",
+        "单字",
+        "发光",
+        "状态",
+        "结算文字",
+        "对局结算",
+        "负向",
+        "输"
+      ],
+      "variant": "负面",
+      "visual_type": "艺术字",
+      "psd": null
+    },
+    {
+      "id": "asset_text_huang_gold",
+      "name": "艺术字-荒（金色）",
+      "prompt_desc": "金色单字艺术字",
+      "file": "提示文字/结算文字_赢.png",
+      "sha256": "0a1bd0f4329c2c2e02793b70f01b3daa117da132ef490cff482ed61bb2e47f48",
+      "category": "提示文字",
+      "component": "结算文字",
+      "text": "荒",
+      "imageSize": {
+        "width": 135,
+        "height": 134
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "大号单字艺术字，笔画粗壮圆润",
+        "color": "奶油黄到暖黄渐变填充，橙棕色外发光/投影，无深色描边",
+        "keywords": [
+          "金色",
+          "单字",
+          "大号",
+          "发光",
+          "状态字",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "状态/判定标签（如“荒”）的暖色版本",
+        "大号单字强调或印章式提示（金色）",
+        "金色系状态提示"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [
+        "asset_text_huang_blue"
+      ],
+      "tags": [
+        "提示文字",
+        "艺术字",
+        "荒",
+        "金色",
+        "单字",
+        "发光",
+        "状态",
+        "结算文字",
+        "对局结算",
+        "正向",
+        "赢"
+      ],
+      "variant": "正面",
+      "visual_type": "艺术字",
+      "psd": null
+    },
+    {
+      "id": "asset_text_dati_yang2pig_gold",
+      "name": "桌心标签-养2猪（金色）",
+      "prompt_desc": "金色大提示字",
+      "file": "提示文字/桌心标签-正面.png",
+      "alias": [
+        "大提示-正面",
+        "大提示-养2猪（金色）"
+      ],
+      "sha256": "1848393f806cf4971f36cfd0d7d7c53ff86be8600b899dc6d74b1ee60d58ccb0",
+      "category": "提示文字",
+      "component": "桌心标签",
+      "text": "养2猪",
+      "imageSize": {
+        "width": 457,
+        "height": 233
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "大号圆润粗体艺术字，笔画饱满",
+        "color": "乳白到亮金黄、橙黄纵向渐变填充",
+        "decor": "橙色内边加深红棕色粗外描边，带暗红立体叠层投影",
+        "keywords": [
+          "金色",
+          "黄色",
+          "大号艺术字",
+          "粗描边",
+          "立体",
+          "对局结算",
+          "正向",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "桌心正面状态标记",
+        "对局期间结算正向结果大提示",
+        "对局结算大号艺术字提示",
+        "正向结果强调文字",
+        "大号结果提示字"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [
+        "asset_text_dati_buyang_blue"
+      ],
+      "tags": [
+        "提示文字",
+        "大提示",
+        "艺术字",
+        "养2猪",
+        "金色",
+        "描边",
+        "立体",
+        "对局结算",
+        "正向",
+        "桌心标签"
+      ],
+      "variant": "正面",
+      "visual_type": "艺术字",
+      "psd": null
+    },
+    {
+      "id": "asset_text_dati_buyang_blue",
+      "name": "桌心标签-不养（蓝色）",
+      "prompt_desc": "蓝色大提示字",
+      "file": "提示文字/桌心标签-负面.png",
+      "alias": [
+        "大提示-负面",
+        "大提示-不养（蓝色）"
+      ],
+      "sha256": "d4cdca3c43cf37616f94401a4e89d58c8aca14a112bc938a25dc4db844be7de4",
+      "category": "提示文字",
+      "component": "桌心标签",
+      "text": "不养",
+      "imageSize": {
+        "width": 214,
+        "height": 138
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "大号圆润粗体艺术字，笔画饱满",
+        "color": "白色到浅蓝紫、淡紫蓝纵向渐变填充",
+        "decor": "深蓝粗描边，带蓝色柔和外发光",
+        "keywords": [
+          "蓝色",
+          "蓝紫",
+          "大号艺术字",
+          "粗描边",
+          "发光",
+          "对局结算",
+          "负向",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "桌心负面状态标记",
+        "对局期间结算负向结果大提示",
+        "对局结算大号艺术字提示",
+        "负向结果强调文字",
+        "大号结果提示字"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [
+        "asset_text_dati_yang2pig_gold"
+      ],
+      "tags": [
+        "提示文字",
+        "大提示",
+        "艺术字",
+        "不养",
+        "蓝色",
+        "描边",
+        "发光",
+        "对局结算",
+        "负向",
+        "桌心标签"
+      ],
+      "variant": "负面",
+      "visual_type": "艺术字",
+      "psd": null
+    },
+    {
+      "id": "asset_text_bugangpai_table",
+      "name": "文字-补杠牌（浅黄描边）",
+      "prompt_desc": "浅黄小号文字",
+      "file": "提示文字/文字-牌桌.png",
+      "sha256": "71a619069bccf9e3a6bd6340e46fbb37090ce2ef621e205419cf68bee9f623d6",
+      "category": "提示文字",
+      "component": "牌桌提示",
+      "text": "补杠牌",
+      "imageSize": {
+        "width": 63,
+        "height": 25
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "小号粗体字，笔画紧凑",
+        "color": "浅黄/米白到淡黄渐变填充",
+        "decor": "深青色（蓝绿）粗描边，边缘轻微柔光",
+        "keywords": [
+          "小号文字",
+          "浅黄",
+          "青色描边",
+          "粗描边",
+          "局内提示",
+          "小号提示字",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "局内操作提示文字",
+        "对局内小号提示",
+        "状态提示小字",
+        "小号描边文字"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [],
+      "tags": [
+        "提示文字",
+        "艺术字",
+        "局内提示",
+        "补杠牌",
+        "青色描边",
+        "小号文字"
+      ],
+      "variant": "默认",
+      "visual_type": "艺术字",
+      "psd": null
+    },
+    {
+      "id": "asset_text_beiqianggang_blue",
+      "name": "文字-被抢杠（蓝色）",
+      "prompt_desc": "蓝色小号文字",
+      "file": "提示文字/文字-结算界面-负面.png",
+      "sha256": "d4d5102d0a59020163bf0a5f91526b867712c35824237ac336e52fe1ee2e7950",
+      "category": "提示文字",
+      "component": "结算提示",
+      "text": "被抢杠",
+      "imageSize": {
+        "width": 85,
+        "height": 32
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "font": "小号粗体字，笔画饱满",
+        "color": "白色到浅青色纵向渐变填充",
+        "decor": "亮蓝色粗描边",
+        "keywords": [
+          "小号文字",
+          "蓝色",
+          "浅青",
+          "粗描边",
+          "结果提示",
+          "负向",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "负向结果小字",
+        "对局结算提示文字",
+        "负向/失分提示文字",
+        "结算面板状态小字"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [
+        "asset_text_hu21_gold"
+      ],
+      "tags": [
+        "提示文字",
+        "艺术字",
+        "被抢杠",
+        "蓝色",
+        "描边",
+        "负向",
+        "结果提示"
+      ],
+      "variant": "负面",
+      "visual_type": "艺术字",
+      "psd": null
+    }
+  ]
+}

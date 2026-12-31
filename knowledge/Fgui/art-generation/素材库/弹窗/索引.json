@@ -1,0 +1,61 @@
+{
+  "schema": "fgui_asset_category_v2",
+  "id": "popup",
+  "name": "弹窗",
+  "assets": [
+    {
+      "id": "asset_select_popup_bg",
+      "name": "选择弹窗-背景框",
+      "prompt_desc": "背景框",
+      "file": "弹窗/选择弹窗_背景.png",
+      "sha256": "d69b9e91090af65e1d9b58d3a7b6cc95e0b520f84b49fa07608fc55e1af72ed9",
+      "category": "弹窗",
+      "component": "背景框",
+      "imageSize": {
+        "width": 1091,
+        "height": 219
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "shape": "横向圆角面板",
+        "color": "深青绿到墨绿的纵向渐变，顶部偏青、底部偏黑绿",
+        "decor": "边缘带大范围柔和外发光/阴影，中间有浅色斜向光纹",
+        "keywords": [
+          "深色",
+          "青绿",
+          "渐变",
+          "发光",
+          "横向弹窗",
+          "游戏UI"
+        ]
+      },
+      "suitableFor": [
+        "弹窗背景框",
+        "选项/确认弹窗背景",
+        "小型横向提示面板",
+        "弹窗底板"
+      ],
+      "relatedLayouts": [
+        "layout_select_popup"
+      ],
+      "relatedAssets": [
+        "asset_select_popup_title",
+        "asset_select_popup_btn_green",
+        "asset_select_popup_btn_orange"
+      ],
+      "tags": [
+        "弹窗",
+        "背景",
+        "选择弹窗",
+        "横向",
+        "青绿",
+        "渐变",
+        "发光"
+      ],
+      "variant": "默认",
+      "visual_type": "面板底图",
+      "psd": null
+    }
+  ]
+}

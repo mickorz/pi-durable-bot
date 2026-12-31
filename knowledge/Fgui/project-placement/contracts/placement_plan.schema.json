@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FGUIPlacementPlan",
+  "description": "Schema for machine placement plan in fgui_project_placement skill",
+  "type": "object",
+  "required": ["version", "meta", "target_project", "allowed_paths", "actions", "tasks"],
+  "properties": {
+    "version": { "type": "string" },
+    "meta": {
+      "type": "object",
+      "required": ["run_dir", "project_title"],
+      "properties": {
+        "run_dir": { "type": "string" },
+        "placement_dir": { "type": "string" },
+        "project_title": { "type": "string" },
+        "created_at": { "type": "string" },
+        "task_filter": { "type": ["string", "null"] }
+      }
+    },
+    "target_project": {
+      "type": "object",
+      "required": ["project_root"],
+      "properties": {
+        "project_root": { "type": "string" }
+      }
+    },
+    "allowed_paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "exists"],
+        "properties": {
+          "path": { "type": "string", "pattern": "^assets/[^/]+/.+\\.xml$" },
+          "exists": { "type": "boolean" },
+          "orig_hash": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["task_id", "task_name", "package", "target_component"],
+        "properties": {
+          "task_id": { "type": "string" },
+          "task_name": { "type": "string" },
+          "category": { "type": "string" },
+          "component_origin": { "type": "string" },
+          "package": { "type": "string" },
+          "target_component": { "type": "string" },
+          "mount_component": { "type": ["string", "null"] },
+          "rules": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action_id", "task_id", "kind", "target_file", "status"],
+        "properties": {
+          "action_id": { "type": "string" },
+          "task_id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "register_resource",
+              "export_controller",
+              "add_controller",
+              "add_node",
+              "bind_existing_node",
+              "placeholder_png",
+              "ensure_package",
+              "ensure_component",
+              "place_element",
+              "bind_component_resources",
+              "bind_gear",
+              "register_package_additions"
+            ]
+          },
+          "target_file": { "type": "string", "pattern": "^assets/[^/]+/" },
+          "status": {
+            "type": "string",
+            "enum": ["apply", "already_applied", "blocked", "runtime_only"]
+          },
+          "reason": { "type": ["string", "null"] },
+          "details": { "type": "object" }
+        }
+      }
+    }
+  }
+}

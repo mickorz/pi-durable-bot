@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FGUIRoutePlan",
+  "type": "object",
+  "required": ["run_id", "delivery_run_id", "library_root", "generated_at", "items", "summary"],
+  "properties": {
+    "run_id": { "type": "string" },
+    "delivery_run_id": { "type": "string" },
+    "library_root": {
+      "type": "string",
+      "description": "素材库根（相对工作区或绝对路径）"
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "ISO8601 时间戳"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "asset_name",
+          "task_id",
+          "line",
+          "route",
+          "target",
+          "query",
+          "candidates",
+          "selected_index",
+          "reason"
+        ],
+        "properties": {
+          "asset_id": { "type": "string" },
+          "asset_name": { "type": "string" },
+          "task_id": { "type": "string" },
+          "line": {
+            "type": "string",
+            "enum": ["text", "graphic"]
+          },
+          "route": {
+            "type": "string",
+            "enum": ["library", "mcp"]
+          },
+          "target": {
+            "type": "object",
+            "required": ["path", "pixel_size"],
+            "properties": {
+              "path": { "type": "string" },
+              "pixel_size": {
+                "type": "array",
+                "items": { "type": "integer" },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "query": {
+            "type": "object",
+            "required": [
+              "text",
+              "visual_description",
+              "shape",
+              "shape_source",
+              "main_color",
+              "color_source"
+            ],
+            "properties": {
+              "text": { "type": "string" },
+              "visual_description": { "type": "string" },
+              "shape": { "type": "string" },
+              "shape_source": {
+                "type": "string",
+                "enum": ["base_index", "描述提取", "无"]
+              },
+              "main_color": { "type": "string" },
+              "color_source": {
+                "type": "string",
+                "enum": ["base_index", "描述提取", "无"]
+              }
+            }
+          },
+          "candidates": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": [
+                "rank",
+                "library_id",
+                "unit_lyid",
+                "unit_name",
+                "score",
+                "ops",
+                "final_png"
+              ],
+              "properties": {
+                "rank": { "type": "integer", "minimum": 1 },
+                "library_id": { "type": "string" },
+                "unit_lyid": { "type": "integer" },
+                "unit_name": { "type": "string" },
+                "score": { "type": "number" },
+                "外观分": { "type": "number" },
+                "成本": { "type": "number" },
+                "ops": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "target_color": { "type": "string" },
+                "final_png": { "type": "string" },
+                "文件": {
+                  "type": "string",
+                  "description": "素材库 PSD 相对路径（make 复制源；方案 Step 4 的 cand.文件）"
+                }
+              }
+            }
+          },
+          "selected_index": {
+            "type": "integer",
+            "description": "指向 candidates；swap 改这里；route=mcp 无候选时为 -1"
+          },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["total", "library", "text_line", "graphic_line", "mcp"],
+      "properties": {
+        "total": { "type": "integer" },
+        "library": { "type": "integer" },
+        "text_line": { "type": "integer" },
+        "graphic_line": { "type": "integer" },
+        "mcp": { "type": "integer" }
+      }
+    }
+  }
+}

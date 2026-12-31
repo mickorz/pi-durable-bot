@@ -1,0 +1,112 @@
+{
+  "schema": "fgui_asset_category_v2",
+  "id": "button",
+  "name": "按钮",
+  "assets": [
+    {
+      "id": "asset_select_popup_btn_green",
+      "name": "选择弹窗-绿色按钮",
+      "prompt_desc": "绿色按钮",
+      "file": "按钮/选择弹窗_按钮_绿.png",
+      "sha256": "a8036d7441a1ff17f1e9099c34ae512c2ef2ce3c6d120efa86f8222bf5e6dab9",
+      "category": "按钮",
+      "component": "按钮",
+      "text": "不漂",
+      "imageSize": {
+        "width": 144,
+        "height": 55
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "shape": "圆角胶囊",
+        "color": "绿色高光渐变，顶部亮绿、底部深绿，底部带暗色投影",
+        "decor": "高光倒角/立体质感，白色文字带深绿描边",
+        "keywords": [
+          "绿色",
+          "胶囊按钮",
+          "选中/主要操作",
+          "立体",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "弹窗的默认/选中按钮",
+        "确认/主要操作按钮",
+        "选项按钮"
+      ],
+      "relatedLayouts": [
+        "layout_select_popup"
+      ],
+      "relatedAssets": [
+        "asset_select_popup_bg",
+        "asset_select_popup_title",
+        "asset_select_popup_btn_orange"
+      ],
+      "tags": [
+        "按钮",
+        "绿色",
+        "不漂",
+        "胶囊",
+        "选中",
+        "主要操作",
+        "选择弹窗"
+      ],
+      "variant": "绿色",
+      "visual_type": "图文按钮",
+      "psd": "按钮/选择弹窗_按钮_绿.psd"
+    },
+    {
+      "id": "asset_select_popup_btn_orange",
+      "name": "选择弹窗-橙色按钮",
+      "prompt_desc": "橙色按钮",
+      "file": "按钮/选择弹窗_按钮_橙.png",
+      "sha256": "b0c207289ba68bc60e81a0c3c0ac7dc6a651857ff29ef4ae4f2dbec420725ef3",
+      "category": "按钮",
+      "component": "按钮",
+      "text": "漂10",
+      "imageSize": {
+        "width": 143,
+        "height": 55
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "shape": "圆角胶囊",
+        "color": "橙黄到橙色渐变，顶部偏亮黄、底部偏橙红，底部带暗色投影",
+        "decor": "高光倒角/立体质感，白色文字带深橙描边",
+        "keywords": [
+          "橙色",
+          "胶囊按钮",
+          "普通选项",
+          "立体",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "弹窗的普通选项按钮",
+        "多选项按钮",
+        "次要/普通操作按钮"
+      ],
+      "relatedLayouts": [
+        "layout_select_popup"
+      ],
+      "relatedAssets": [
+        "asset_select_popup_bg",
+        "asset_select_popup_title",
+        "asset_select_popup_btn_green"
+      ],
+      "tags": [
+        "按钮",
+        "橙色",
+        "漂10",
+        "胶囊",
+        "选项",
+        "选择弹窗"
+      ],
+      "variant": "橙色",
+      "visual_type": "图文按钮",
+      "psd": "按钮/选择弹窗_按钮_橙.psd"
+    }
+  ]
+}

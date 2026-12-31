@@ -1,0 +1,758 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "workorder-draft.schema.json",
+  "title": "FGUIWorkorderDraft",
+  "description": "阶段 1 需求入料契约：v2 交付 JSON -> 本批次 workorder.draft.json（字段来源见重构方案阶段 1 映射表）",
+  "type": "object",
+  "required": [
+    "batch_id",
+    "st_file",
+    "delivery_run",
+    "source",
+    "elements",
+    "blocked"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "pattern": "^st[0-9]+$"
+    },
+    "st_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "delivery_run": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "const": "delivery_json"
+    },
+    "elements": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": [
+          "rule_id",
+          "element_id",
+          "role",
+          "action",
+          "status",
+          "host_mode",
+          "origin_quote",
+          "spatial",
+          "resource",
+          "program"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "disposition": {
+            "type": "string"
+          },
+          "source_element_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "template": {
+            "type": "object"
+          },
+          "build": {
+            "type": "object"
+          },
+          "planned_mount": {
+            "type": "object"
+          },
+          "material_reuse": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "host_mode": {
+            "type": "string",
+            "enum": [
+              "new_view",
+              "existing_view",
+              "reuse_base_capability"
+            ]
+          },
+          "package": {
+            "type": "string",
+            "minLength": 1
+          },
+          "component": {
+            "type": "string",
+            "minLength": 1
+          },
+          "host": {
+            "type": "object",
+            "required": [
+              "instance_path",
+              "xml_path",
+              "node",
+              "mirrors"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "instance_path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "xml_path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "node": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mirrors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "instance_path",
+                    "xml_path",
+                    "node"
+                  ],
+                  "additionalProperties": true,
+                  "properties": {
+                    "instance_path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "xml_path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "node": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "capability_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mount_note": {
+            "type": "string"
+          },
+          "origin_quote": {
+            "type": "string"
+          },
+          "spatial": {
+            "type": "object",
+            "required": [
+              "region",
+              "avoid",
+              "quote"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "region": {
+                "type": "string"
+              },
+              "avoid": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "quote": {
+                "type": "string"
+              }
+            }
+          },
+          "resource": {
+            "type": "object",
+            "required": [
+              "decision",
+              "asset_ref",
+              "basis"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "decision": {
+                "type": "string"
+              },
+              "asset_ref": {
+                "type": "string"
+              },
+              "basis": {
+                "type": "string"
+              },
+              "name": {},
+              "font": {},
+              "format": {},
+              "zero_value": {},
+              "purpose": {},
+              "actions": {},
+              "visual_refs": {},
+              "evidence_ref": {},
+              "asset_type": {},
+              "output": {},
+              "states": {},
+              "spec": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          },
+          "program": {
+            "type": "object",
+            "required": [
+              "controller",
+              "pages"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "controller": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "execution": {
+            "type": "object",
+            "description": "由 ingest 根据 v3 Delivery 生成的施工投影（可选；缺省表示历史草稿）",
+            "additionalProperties": false,
+            "properties": {
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "host_ref",
+                    "target"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "host_ref": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source": {
+                      "type": "object",
+                      "required": [
+                        "xml_path",
+                        "instance_path",
+                        "node"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "xml_path": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "instance_path": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "node": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "target": {
+                      "type": "object",
+                      "required": [
+                        "xml_path",
+                        "instance_path",
+                        "node"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "xml_path": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "instance_path": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "node": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "renames": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "xml_path",
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "node",
+                        "controller"
+                      ]
+                    },
+                    "xml_path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "from": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "to": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "host_ref": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "pages": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "attributes": {
+                      "type": "object"
+                    }
+                  }
+                }
+              },
+              "bindings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "host_ref",
+                    "controller",
+                    "nodes",
+                    "pages"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "host_ref": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "controller": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "nodes": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "pages": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "direct": {
+                      "type": "boolean"
+                    },
+                    "action": {
+                      "type": "string"
+                    },
+                    "when": {
+                      "type": "string"
+                    },
+                    "gear": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "resources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "slot_name",
+                    "target_file"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "placeholder",
+                        "reuse"
+                      ]
+                    },
+                    "slot_name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "target_file": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^assets/.+"
+                    },
+                    "size": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "asset_category": {
+                      "type": "string",
+                      "enum": [
+                        "button",
+                        "text",
+                        "title",
+                        "avatar",
+                        "avatar_badge",
+                        "icon",
+                        "background",
+                        "animation",
+                        "decor",
+                        "other"
+                      ]
+                    },
+                    "design_color": {
+                      "type": "string"
+                    },
+                    "purpose": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "page": {
+                      "type": "string"
+                    },
+                    "source_path": {
+                      "type": "string"
+                    },
+                    "reuse_ref": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "pending": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "field",
+                    "reason",
+                    "source_path"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "field": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "reason": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source_path": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              "constraints": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "ref"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "state",
+                        "animation",
+                        "shared_dependency",
+                        "override",
+                        "program",
+                        "other"
+                      ]
+                    },
+                    "ref": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "host_mode"
+              ],
+              "properties": {
+                "host_mode": {
+                  "const": "new_view"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "package",
+                "component"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "host"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "capability_key"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "mount_note"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "host_mode"
+              ],
+              "properties": {
+                "host_mode": {
+                  "const": "existing_view"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "host"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "package"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "component"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "capability_key"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "mount_note"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "host_mode"
+              ],
+              "properties": {
+                "host_mode": {
+                  "const": "reuse_base_capability"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "capability_key",
+                "mount_note"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "package"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "component"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "host"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "blocked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "rule_id",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "element",
+              "g2_alert",
+              "review"
+            ]
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "element_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

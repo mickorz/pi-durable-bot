@@ -1,0 +1,216 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "checks.schema.json",
+  "title": "FGUIChecks",
+  "description": "阶段 6 自我校验结果：功能点比对 + 固定断言 S6-1~S6-13（布局合理性/控制器有效性/资源形态；语义依据见 knowledge\\06-验收知识.md §一/§二/§三/§四）+ knowledge_ref 存在性校验；FAIL 定位格式 S6/<元素>/<断言>/<锚点>。",
+  "type": "object",
+  "required": [
+    "batch_id",
+    "st_file",
+    "status",
+    "functional",
+    "assertions",
+    "knowledge_refs",
+    "blocked",
+    "summary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "pattern": "^st[0-9]+$"
+    },
+    "st_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "FAIL"
+      ]
+    },
+    "functional": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "element_id",
+          "rule_id",
+          "passed",
+          "location",
+          "detail",
+          "checks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "location": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "passed",
+                "location",
+                "detail"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "passed": {
+                  "type": "boolean"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "assertions": {
+      "type": "array",
+      "minItems": 13,
+      "description": "固定断言 S6-1~S6-13：居中（画布中心读 anchors facts） / 同排y / 同级等宽对称 / 组间距>组内 / 锚点关系复算 / ST避让非重叠 / alpha实心区 / 右锚 / gearXY配套 / 整数 / 布局合理性（语义源 06-验收知识 §一，含 seat_info 族跨度/量级子检）/ 控制器有效性（语义源 06-验收知识 §二）/ 资源形态（语义源 06-验收知识 §三 + §四 4.1 不过度封装单顶层视觉节点子检）。",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "element",
+          "passed",
+          "location",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^S6-[0-9]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element": {
+            "type": "string",
+            "minLength": 1
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "location": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "knowledge_refs": {
+      "type": "array",
+      "description": "knowledge_ref 存在性校验结果：anchors.json sanity.knowledge_ref / layout-input.json resource_decision.knowledge_ref 与 controllers[].knowledge_ref（+ workorder add_controller）引用的节标题必须真实存在于对应知识文件。",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "element_id",
+          "context",
+          "knowledge_ref",
+          "exists",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element_id": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string",
+            "minLength": 1
+          },
+          "knowledge_ref": {
+            "type": "string"
+          },
+          "exists": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "blocked": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "functional_total",
+        "functional_passed",
+        "assertions_total",
+        "assertions_passed",
+        "assertions_failed",
+        "knowledge_refs_total",
+        "knowledge_refs_passed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "functional_total": {
+          "type": "integer"
+        },
+        "functional_passed": {
+          "type": "integer"
+        },
+        "assertions_total": {
+          "type": "integer"
+        },
+        "assertions_passed": {
+          "type": "integer"
+        },
+        "assertions_failed": {
+          "type": "integer"
+        },
+        "knowledge_refs_total": {
+          "type": "integer"
+        },
+        "knowledge_refs_passed": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

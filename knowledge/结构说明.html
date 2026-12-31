@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知识库结构说明</title>
+<style>
+  :root {
+    --bg: #f3efe6;
+    --ink: #1c1915;
+    --muted: #5c564c;
+    --line: #e4dccb;
+    --card: #fffcf7;
+    --r: #1d4e89; --t: #3f6212; --n: #a16207; --m: #7c2d12;
+    --f: #0f766e; --k: #6d28d9; --p: #9f1239; --v: #1e3a5f;
+    --i: #c2410c; --a: #9a3412; --c: #44403c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 "Iowan Old Style", "Palatino Linotype", Palatino, "Songti SC", "Noto Serif SC", serif;
+  }
+  header {
+    padding: 48px 24px 28px;
+    background: #1c1915;
+    color: #f6f1e7;
+  }
+  header .inner, nav .inner, main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 36px; font-weight: 600; margin: 0 0 8px; letter-spacing: 0.02em; }
+  header p { margin: 0; color: #d6cbb8; max-width: 42em; }
+  nav {
+    position: sticky; top: 0; z-index: 2;
+    background: rgba(243,239,230,.94);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 24px;
+  }
+  nav .inner { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+  nav a { color: var(--ink); text-decoration: none; font-size: 14px; }
+  nav a:hover { text-decoration: underline; }
+  main { padding: 28px 24px 80px; }
+  section { margin: 0 0 36px; }
+  h2 { font-size: 26px; margin: 0 0 12px; }
+  h3 { font-size: 18px; margin: 18px 0 8px; }
+  p { margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+  }
+  a.chip {
+    display: block; text-decoration: none; color: inherit;
+    background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--c);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  a.chip:hover { border-color: #c4b89f; }
+  a.chip b { display: block; font-size: 15px; }
+  a.chip span { color: var(--muted); font-size: 13px; }
+  .r { border-left-color: var(--r); } .t { border-left-color: var(--t); }
+  .n { border-left-color: var(--n); } .m { border-left-color: var(--m); }
+  .f { border-left-color: var(--f); } .k { border-left-color: var(--k); }
+  .p { border-left-color: var(--p); } .v { border-left-color: var(--v); }
+  .i { border-left-color: var(--i); } .a { border-left-color: var(--a); }
+  article {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px 8px; margin: 0 0 14px;
+  }
+  article h3 { margin-top: 0; }
+  .badge {
+    display: inline-block; min-width: 1.6em; text-align: center;
+    color: #fff; border-radius: 6px; padding: 0 7px; margin-right: 6px;
+    font-family: ui-sans-serif, "PingFang SC", sans-serif; font-size: 13px;
+  }
+  .br { background: var(--r); } .bt { background: var(--t); } .bn { background: var(--n); }
+  .bm { background: var(--m); } .bf { background: var(--f); } .bk { background: var(--k); }
+  .bp { background: var(--p); } .bv { background: var(--v); } .bi { background: var(--i); }
+  .ba { background: var(--a); } .bc { background: var(--c); }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; width: 9em; }
+  code, .mono {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.92em;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="inner">
+    <h1>知识库结构说明</h1>
+    <p>一份玩法知识库由阶段文件和 <span class="mono">index.md</span> 组成。功能点写成卡片。界面只占其中三种：常显是停住的画面，交互是可操作控件，动效是会播完的一段。</p>
+  </div>
+</header>
+<nav>
+  <div class="inner">
+    <a href="#stage">阶段</a>
+    <a href="#id">ID</a>
+    <a href="#all">符号</a>
+    <a href="#cfg">配置</a>
+    <a href="#r">判定 R</a>
+    <a href="#t">时序 T</a>
+    <a href="#n">计数 N</a>
+    <a href="#m">记录 M</a>
+    <a href="#f">公式 F</a>
+    <a href="#k">查表 K</a>
+    <a href="#p">入账 P</a>
+    <a href="#v">常显 V</a>
+    <a href="#i">交互 I</a>
+    <a href="#a">动效 A</a>
+    <a href="#split">怎么拆</a>
+  </div>
+</nav>
+<main>
+
+<section id="stage">
+  <h2>阶段文件</h2>
+  <p>阶段文件第一行是 <span class="mono"># ST-00N 阶段名</span>。一张功能点一张卡，卡头是 <span class="mono">#### ID 名称</span>，卡与卡之间空一行。同一阶段按发生顺序排，不按卡型再分组。常显、交互、动效跟所挂规则放在同一阶段。没有差异的阶段不建文件。基线没有的新阶段从 <span class="mono">ST-011</span> 起追加。</p>
+  <table>
+    <tr><th>文件</th><th>收入</th></tr>
+    <tr><td><span class="mono">ST-001-对局开始.md</span></td><td>进房、准备、开局入口</td></tr>
+    <tr><td><span class="mono">ST-002-开局前准备.md</span></td><td>创房即冻结的配置，整文件一张表</td></tr>
+    <tr><td><span class="mono">ST-003-定庄.md</span></td><td>首局庄、连庄、换庄、牢数</td></tr>
+    <tr><td><span class="mono">ST-004-定财神.md</span></td><td>财神如何确定</td></tr>
+    <tr><td><span class="mono">ST-005-发牌.md</span></td><td>洗牌、发牌</td></tr>
+    <tr><td><span class="mono">ST-006-行牌.md</span></td><td>摸打以及出牌过程中的限制</td></tr>
+    <tr><td><span class="mono">ST-007-吃碰杠胡.md</span></td><td>吃碰杠胡的判定与响应</td></tr>
+    <tr><td><span class="mono">ST-008-单局结算.md</span></td><td>胡牌入账、流局、本局分数</td></tr>
+    <tr><td><span class="mono">ST-009-小结算.md</span></td><td>小结算展示</td></tr>
+    <tr><td><span class="mono">ST-010-大结算.md</span></td><td>整场结束与大结算。只写中间区域里本玩法的统计</td></tr>
+  </table>
+</section>
+
+<section id="id">
+  <h2>ID 与槽</h2>
+  <p>ID 形如 <span class="mono">前缀-业务码-序号</span>，例如 <span class="mono">R-DRAW-01</span>、<span class="mono">V-TING-01</span>。全库唯一。跨卡引用写这个 ID。</p>
+  <p>槽名用加粗，写成 <span class="mono">- **槽名**：内容</span>。顺序与下表一致，不能多、不能少、不能改名。原文没写的槽写「原文未写」。分档和枚举放进验收或表。不写类名、协议、实现。</p>
+  <p>判定写在 R 卡里。公式写在 F 卡里。界面细节写在 V、I、A。时序只排先后，用 ID 指向那几张卡。</p>
+</section>
+
+<section id="all">
+  <h2>符号一览</h2>
+  <p>前缀决定卡型。配置没有字母前缀，只在 ST-002 里做成一张表。计数 N、记录 M 已在卡型表里，现有通用基座、杭州麻将、萧山麻将还没有这种卡。</p>
+  <div class="grid">
+    <a class="chip" href="#cfg"><b><span class="badge bc">表</span>配置</b><span>ST-002 一张表。开局就冻结的取值</span></a>
+    <a class="chip r" href="#r"><b><span class="badge br">R</span>判定</b><span>条件成立则出结果，否则走另一支</span></a>
+    <a class="chip t" href="#t"><b><span class="badge bt">T</span>时序</b><span>从起点走到结束的步骤</span></a>
+    <a class="chip n" href="#n"><b><span class="badge bn">N</span>计数</b><span>一个会加一、重置、被读取的数</span></a>
+    <a class="chip m" href="#m"><b><span class="badge bm">M</span>记录</b><span>写下一笔状态，并说明何时清除</span></a>
+    <a class="chip f" href="#f"><b><span class="badge bf">F</span>公式</b><span>输入怎么算成一个数</span></a>
+    <a class="chip k" href="#k"><b><span class="badge bk">K</span>查表</b><span>按键取档，多档怎么同时成立</span></a>
+    <a class="chip p" href="#p"><b><span class="badge bp">P</span>入账</b><span>一笔分数何时、向谁收付</span></a>
+    <a class="chip v" href="#v"><b><span class="badge bv">V</span>常显</b><span>静态界面。出现后留到某个事件</span></a>
+    <a class="chip i" href="#i"><b><span class="badge bi">I</span>交互</b><span>玩家能点、拖、选的控件</span></a>
+    <a class="chip a" href="#a"><b><span class="badge ba">A</span>动效</b><span>有起播和结束，播完进入下一步</span></a>
+  </div>
+</section>
+
+<section id="cfg">
+  <h2>配置</h2>
+  <article>
+    <h3><span class="badge bc">表</span>开局前准备</h3>
+    <p>创房即冻结、这一小局内不再改的取值。差异库只留和基线不同的行。</p>
+    <table>
+      <tr><th>全文列</th><td>项、取值、作用域、何时生效</td></tr>
+      <tr><th>差异列</th><td>项、差异、基座取值、本玩法取值、作用域、何时生效</td></tr>
+    </table>
+    <p>作用域写本局、本场、下一局这一类范围。何时生效写洗牌、定庄、摸牌前、胡牌入账这一类时点。同一规则有多套默认时，本玩法取值写主默认，另一套写在否则或本玩法取值里。</p>
+  </article>
+</section>
+
+<section id="r">
+  <h2><span class="badge br">R</span> 判定</h2>
+  <article>
+    <p>一条可以判定对错的规则。问的是：什么时候查、满足什么、不满足怎样、最后造成什么。</p>
+    <table>
+      <tr><th>全文槽</th><td>触发、条件、否则、结果、验收</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>触发</th><td>在哪个事件上做这次判断</td></tr>
+      <tr><th>条件</th><td>成立所要满足的事实</td></tr>
+      <tr><th>否则</th><td>条件不成立时走哪条</td></tr>
+      <tr><th>结果</th><td>成立后的规则后果。界面细节改放到 V、I、A</td></tr>
+      <tr><th>验收</th><td>用具体牌面、张数、座位把上面几句验一遍。分档放表</td></tr>
+    </table>
+    <p class="muted">例：<span class="mono">R-DRAW-01</span> 摸牌与流局。基座是牌墙大于 0 才摸；杭州麻将改成剩余大于 20 才摸。</p>
+  </article>
+</section>
+
+<section id="t">
+  <h2><span class="badge bt">T</span> 时序</h2>
+  <article>
+    <p>一段时间里的先后。只写步骤和引用的卡，不把公式或画面细节抄进来。</p>
+    <table>
+      <tr><th>全文槽</th><td>起点、步骤、中断、结束</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>起点</th><td>这段从哪个事件开始</td></tr>
+      <tr><th>步骤</th><td>按顺序做什么，需要时点出 R、A、V、P 的 ID</td></tr>
+      <tr><th>中断</th><td>什么情况把这段停住或改道</td></tr>
+      <tr><th>结束</th><td>这段以什么状态收束</td></tr>
+    </table>
+    <p class="muted">例：<span class="mono">T-SETTLE-01</span> 进入小结算。有人胡时先播 <span class="mono">A-SETTLE-01</span>，再飘分，然后打开小结算。</p>
+  </article>
+</section>
+
+<section id="n">
+  <h2><span class="badge bn">N</span> 计数</h2>
+  <article>
+    <p>一个会变化的数。现有知识库还没有 N 卡，槽已经定死。</p>
+    <table>
+      <tr><th>全文槽</th><td>键、初值、加一、重置、读取</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>键</th><td>这个数叫什么、记在谁身上</td></tr>
+      <tr><th>初值</th><td>一开始是多少</td></tr>
+      <tr><th>加一</th><td>什么事件加，加多少</td></tr>
+      <tr><th>重置</th><td>什么事件回到初值或清掉</td></tr>
+      <tr><th>读取</th><td>谁在什么判断里读它</td></tr>
+    </table>
+  </article>
+</section>
+
+<section id="m">
+  <h2><span class="badge bm">M</span> 记录</h2>
+  <article>
+    <p>写下一笔状态，以后再读。和计数的差别是：记录强调写入、生效和清除，计数强调加一。现有知识库还没有 M 卡。</p>
+    <table>
+      <tr><th>全文槽</th><td>键、写入、生效、清除、小局开始</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>键</th><td>记下的名字</td></tr>
+      <tr><th>写入</th><td>什么事件写下什么</td></tr>
+      <tr><th>生效</th><td>从何时开始被别的规则读到</td></tr>
+      <tr><th>清除</th><td>什么事件抹掉</td></tr>
+      <tr><th>小局开始</th><td>新的一小局开局时这条记录还在不在</td></tr>
+    </table>
+  </article>
+</section>
+
+<section id="f">
+  <h2><span class="badge bf">F</span> 公式</h2>
+  <article>
+    <p>把若干输入算成一个数。谁付谁收写在 P 卡，不写在公式里。</p>
+    <table>
+      <tr><th>全文槽</th><td>输入、公式、不计入、例子</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>输入</th><td>公式读哪些卡、哪些配置</td></tr>
+      <tr><th>公式</th><td>怎么乘、怎么截断</td></tr>
+      <tr><th>不计入</th><td>哪些看起来相关的项不算进去</td></tr>
+      <tr><th>例子</th><td>用一组具体数字把公式跑一遍</td></tr>
+    </table>
+    <p class="muted">例：<span class="mono">F-SCORE-01</span> 单份分数 = 番型倍数 × 底分。自摸、点炮、抢杠再交给对应的 P 卡分配。</p>
+  </article>
+</section>
+
+<section id="k">
+  <h2><span class="badge bk">K</span> 查表</h2>
+  <article>
+    <p>按一个键到表里取档。枚举和分档放在这张表里。</p>
+    <table>
+      <tr><th>全文槽</th><td>取档键、表、表里没有的档、多档同时</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>取档键</th><td>用什么事实去查，例如牌型、胡牌方式</td></tr>
+      <tr><th>表</th><td>每一档的名字和取值</td></tr>
+      <tr><th>表里没有的档</th><td>没列出的情况怎么处理</td></tr>
+      <tr><th>多档同时</th><td>好几档一起成立时互斥、连乘还是取高</td></tr>
+    </table>
+    <p class="muted">例：<span class="mono">K-FAN-01</span> 番型倍数。平胡、对对胡、七对互斥，再与自摸、杠上花等连乘。</p>
+  </article>
+</section>
+
+<section id="p">
+  <h2><span class="badge bp">P</span> 入账</h2>
+  <article>
+    <p>一笔已经算好的分数，何时入账、向谁收、向谁付。头像旁怎么飘是动效，小结算上怎么写是常显。</p>
+    <table>
+      <tr><th>全文槽</th><td>入账时点、分配顺序、一笔怎么分、余额用尽、展示用哪一份数、例子</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>入账时点</th><td>哪次判定成立后入账</td></tr>
+      <tr><th>分配顺序</th><td>先算谁、再向谁收</td></tr>
+      <tr><th>一笔怎么分</th><td>付款人付几份，收款人收几份</td></tr>
+      <tr><th>余额用尽</th><td>付不出时截断、照记，或原文未写</td></tr>
+      <tr><th>展示用哪一份数</th><td>飘分、小结算各读这一次的哪一个数</td></tr>
+      <tr><th>例子</th><td>用人数和倍数把收付跑一遍</td></tr>
+    </table>
+    <p class="muted">例：<span class="mono">P-SELF-01</span> 自摸向其余每家各收一份；<span class="mono">P-SHOOT-01</span> 只在胡牌者和出牌者之间收付。</p>
+  </article>
+</section>
+
+<section id="v">
+  <h2><span class="badge bv">V</span> 常显 · 静态界面</h2>
+  <article>
+    <p>画面出现后留在那里，直到某个事件把它收掉。写什么时候在、画在哪、长什么样、留到何时。玩家点了会怎样改写到 I 卡。</p>
+    <table>
+      <tr><th>全文槽</th><td>挂、出现条件、位置、文案格式、不出现、保持到</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>挂</th><td>挂在哪条规则或时序上</td></tr>
+      <tr><th>出现条件</th><td>什么情况下画出来</td></tr>
+      <tr><th>位置</th><td>画在哪</td></tr>
+      <tr><th>文案格式</th><td>字、颜色、牌面、标记怎么摆</td></tr>
+      <tr><th>不出现</th><td>哪些情况不画</td></tr>
+      <tr><th>保持到</th><td>一直留到什么事件</td></tr>
+    </table>
+    <p>短时间的缩放、渐显，结果仍是一块会留着的画面时，也写常显。基座 <span class="mono">V-PUT-01</span> 出牌放大写了放到原大的时间，因为放大后的牌留到下一张牌打出。</p>
+    <p class="muted">例：<span class="mono">V-GRAY-01</span> 禁出置灰、<span class="mono">V-TING-01</span> 听牌箭头、<span class="mono">V-SETTLE-01</span> 摊牌、<span class="mono">V-MATCH-01</span> 大结算中间统计。</p>
+  </article>
+</section>
+
+<section id="i">
+  <h2><span class="badge bi">I</span> 交互</h2>
+  <article>
+    <p>有控件，玩家能点、拖、选。按钮上的光、牌面、倍数写在控件里。</p>
+    <table>
+      <tr><th>全文槽</th><td>挂、触发、控件、允许、禁止、同次其余操作、反馈文案</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>挂</th><td>挂在哪条规则、时序或常显上</td></tr>
+      <tr><th>触发</th><td>控件何时出现、何时可操作</td></tr>
+      <tr><th>控件</th><td>按钮、面板、手牌等可点对象，以及它们怎么排列</td></tr>
+      <tr><th>允许</th><td>这一次能做什么</td></tr>
+      <tr><th>禁止</th><td>这一次不能做什么</td></tr>
+      <tr><th>同次其余操作</th><td>同时存在的别的操作怎么处理</td></tr>
+      <tr><th>反馈文案</th><td>点了或被拦住后弹出的字</td></tr>
+    </table>
+    <p class="muted">例：<span class="mono">I-TURN-01</span> 操作按钮、<span class="mono">I-PLAY-01</span> 出牌、<span class="mono">I-TING-01</span> 听牌面板、<span class="mono">I-SETTLE-02</span> 继续。</p>
+  </article>
+</section>
+
+<section id="a">
+  <h2><span class="badge ba">A</span> 动效</h2>
+  <article>
+    <p>一段会播完的画面。有起播，有结束，播完进入下一状态。</p>
+    <table>
+      <tr><th>全文槽</th><td>挂、起播、位置、画面、顺序、结束、播完进入</td></tr>
+      <tr><th>差异在原槽前加</th><td>差异、基座</td></tr>
+      <tr><th>挂</th><td>挂在哪条规则或时序上</td></tr>
+      <tr><th>起播</th><td>什么事件开始播</td></tr>
+      <tr><th>位置</th><td>播在哪</td></tr>
+      <tr><th>画面</th><td>这一段看见什么</td></tr>
+      <tr><th>顺序</th><td>多段之间谁先谁后、能否覆盖</td></tr>
+      <tr><th>结束</th><td>播到什么时候停</td></tr>
+      <tr><th>播完进入</th><td>停之后进入哪张卡或哪个状态</td></tr>
+    </table>
+    <p class="muted">例：<span class="mono">A-DEAL-01</span> 发牌动画、<span class="mono">A-TURN-01</span> 当前权限亮框、<span class="mono">A-SETTLE-01</span> 胡牌字效、<span class="mono">A-SCORE-01</span> 飘分。杭州麻将新增的 <span class="mono">A-ACT-01</span>、<span class="mono">A-BANK-01</span> 也是这一类。</p>
+  </article>
+</section>
+
+<section id="split">
+  <h2>同一件事怎么拆</h2>
+  <article>
+    <h3>听牌</h3>
+    <table>
+      <tr><th>常显</th><td><span class="mono">V-TING-01</span> 能听的牌上一直有箭头</td></tr>
+      <tr><th>交互</th><td><span class="mono">I-TING-01</span> 点开听牌列表，挂在这张常显上</td></tr>
+      <tr><th>动效</th><td><span class="mono">A-TING-01</span> 听口从无到有扫光一次，也挂在这张常显上</td></tr>
+    </table>
+    <h3>胡牌到小结算</h3>
+    <table>
+      <tr><th>判定</th><td><span class="mono">R-WIN-01</span> 能不能胡</td></tr>
+      <tr><th>查表</th><td><span class="mono">K-FAN-01</span> 番型倍数</td></tr>
+      <tr><th>公式</th><td><span class="mono">F-SCORE-01</span> 单份分数</td></tr>
+      <tr><th>入账</th><td><span class="mono">P-SELF-01</span> 等，谁付谁收</td></tr>
+      <tr><th>时序</th><td><span class="mono">T-SETTLE-01</span> 先字效，再飘分，再打开小结算</td></tr>
+      <tr><th>动效</th><td><span class="mono">A-SETTLE-01</span> 字效，<span class="mono">A-SCORE-01</span> 飘分</td></tr>
+      <tr><th>常显</th><td><span class="mono">V-SETTLE-01</span> 摊牌。播完才进入它</td></tr>
+      <tr><th>交互</th><td><span class="mono">I-SETTLE-02</span> 继续或查看结算</td></tr>
+    </table>
+  </article>
+  <p class="muted">槽序由 <span class="mono">.opencode/skills/xspec-structure-diff/references/rules.md</span> 规定，并由 <span class="mono">scripts/check-cards.js</span> 按前缀检查。</p>
+</section>
+
+</main>
+</body>
+</html>

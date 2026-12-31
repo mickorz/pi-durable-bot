@@ -1,0 +1,11 @@
+{
+  "_说明": "字体映射表：PSD/设计稿字体名 → 本目录字体文件。渲染前按此表核对并安装，未登记且未安装的字体将直接中断渲染（禁止字体回退）。新增字体：把 ttf/otf 放进本目录 → 按其全部可引用名（英文族名/中文名/PS名）在下方登记 → 跑 fgui_art_generator/scripts/font_guard.py",
+  "_postscript": {
+    "HYWenHei-HEW": "HYWenHei85W"
+  },
+  "FZLTZHJW": "方正兰亭中黑简体.ttf",
+  "FZY3JW": "方正准圆简体.ttf",
+  "Alimama DongFangDaKai": "AlimamaDongFangDaKai-Regular.ttf",
+  "AlimamaDongFangDaKai-Regular": "AlimamaDongFangDaKai-Regular.ttf",
+  "阿里妈妈东方大楷": "AlimamaDongFangDaKai-Regular.ttf"
+}

@@ -1,0 +1,129 @@
+{
+  "name": "选择弹窗",
+  "source": "选择弹窗.psd",
+  "canvas": {
+    "width": 1626,
+    "height": 750
+  },
+  "background": {
+    "requirement": "required",
+    "semantic_description": "使用本布局时需要底板。已有同组等价资源则沿用，否则优先检查模板原图是否可直接复用。",
+    "file": "弹窗/选择弹窗_背景.png",
+    "x": 268,
+    "y": 385,
+    "width": 1091,
+    "height": 219,
+    "asset_id": "asset_select_popup_bg"
+  },
+  "title": {
+    "requirement": "confirmed_art_text",
+    "semantic_description": "仅在确认业务文案需要独立美术图片时使用。模板原字只供参考，成品采用已确认的业务文案。",
+    "file": "提示文字/选择弹窗_标题.png",
+    "text": "请选择打漂倍数",
+    "x": 689,
+    "y": 401,
+    "width": 265,
+    "height": 44,
+    "relativeToBackground": {
+      "x": 421,
+      "y": 16
+    },
+    "textLayerBounds": {
+      "x": 692,
+      "y": 405,
+      "width": 259,
+      "height": 36
+    },
+    "asset_id": "asset_select_popup_title"
+  },
+  "buttons": [
+    {
+      "role": "primaryGreen",
+      "semantic_role": "zero_option",
+      "semantic_description": "本布局中放弃参与或不选择数值档位的选项。",
+      "color": "green",
+      "text": "不漂",
+      "file": "按钮/选择弹窗_按钮_绿.png",
+      "x": 409,
+      "y": 466,
+      "width": 144,
+      "height": 55,
+      "relativeToBackground": {
+        "x": 141,
+        "y": 81
+      },
+      "asset_id": "asset_select_popup_btn_green"
+    },
+    {
+      "role": "normalOrange",
+      "semantic_role": "value_option",
+      "semantic_description": "本布局中参与并选择数值档位的选项。多个档位共用此角色，分别使用各自的业务文案。",
+      "color": "orange",
+      "text": "漂10",
+      "file": "按钮/选择弹窗_按钮_橙.png",
+      "x": 1097,
+      "y": 466,
+      "width": 143,
+      "height": 55,
+      "relativeToBackground": {
+        "x": 829,
+        "y": 81
+      },
+      "asset_id": "asset_select_popup_btn_orange"
+    }
+  ],
+  "spacing": {
+    "backgroundTopToTitleTop": 16,
+    "titleBottomToButtonsTop": 21,
+    "buttonsBottomToBackgroundBottom": 83,
+    "greenButtonLeftToBackgroundLeft": 141,
+    "orangeButtonRightToBackgroundRight": 119,
+    "buttonHorizontalGap": 29,
+    "buttonVerticalCenterFromBackgroundTop": 108.5
+  },
+  "originalButtonSlots": {
+    "description": "原始 PSD 共有 5 个按钮槽位，导出时只保留绿色和橙色两种按钮素材；以下为原始 5 按钮排布，供还原多选项时参考。",
+    "count": 5,
+    "y": 466,
+    "height": 55,
+    "gaps": [
+      28,
+      29,
+      29,
+      29
+    ],
+    "slots": [
+      {
+        "text": "不漂",
+        "color": "green",
+        "x": 409,
+        "width": 144
+      },
+      {
+        "text": "漂1",
+        "color": "orange",
+        "x": 581,
+        "width": 143
+      },
+      {
+        "text": "漂2",
+        "color": "orange",
+        "x": 753,
+        "width": 143
+      },
+      {
+        "text": "漂5",
+        "color": "orange",
+        "x": 925,
+        "width": 143
+      },
+      {
+        "text": "漂10",
+        "color": "orange",
+        "x": 1097,
+        "width": 143
+      }
+    ]
+  },
+  "id": "layout_select_popup"
+}

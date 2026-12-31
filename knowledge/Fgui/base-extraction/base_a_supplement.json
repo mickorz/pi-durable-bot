@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "description": "基座A通用能力补充（固定知识）。这些能力容器不对应工程 XML 中的具体组件，属于基座能力承诺，无法从 XML 提取；由本文件统一维护，Step 4/5 装配时以带标记条目（source=base_a_supplement）合并进 interface_catalog.json 的 systems / containers / knowledge_advice。以后有新增能力只需在本文件 containers 下加一条。输出目录若存在同名 base_a_supplement.json 则优先（工程级覆盖）。本文件不写 project / source_fingerprint（运行时从当轮 capability_index.json 兜底写入 knowledge_advice 行）。",
+  "system": {
+    "key": "base_a",
+    "label": "基座A通用补充",
+    "primary_view": null,
+    "system_label": "基座A"
+  },
+  "containers": {
+    "TileStateRender": {
+      "role_desc": "牌面状态渲染体系（高亮/压暗/癞角标/绿色蒙版/被抢遮罩）",
+      "placement_advice": "手牌可操作高亮、不可操作压暗复用基座渲染滤镜逻辑；癞子保留原始牌面和「癞」角标、使用普通牌面底色、不叠加行牌时的绿色蒙版；牌面被抢金色遮罩同属本体系。需求侧只声明哪些牌加何种状态，一律不另建遮罩/高亮节点，不新增节点或资源。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "手牌变灰与高亮（渲染滤镜）",
+          "癞子角标与绿色蒙版开关",
+          "牌面被抢金色遮罩"
+        ],
+        "not_suitable_for": [
+          "在视图层另建牌面遮罩/高亮节点"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "AnGangDisplay": {
+      "role_desc": "暗杠展示机制",
+      "placement_advice": "行牌中暗杠四张牌面仅杠家可见（扣放牌背）；摊牌与小结算时对全部参战玩家亮开四张原始牌面（原先扣放或被叠牌挡住的一并亮出）。复用基座机制，不新增节点或资源。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "暗杠四张的扣放与亮开切换",
+          "结算摊牌时暗杠全亮"
+        ],
+        "not_suitable_for": []
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "GameEndBanner": {
+      "role_desc": "对局结束提示（荒庄/流局横幅）",
+      "placement_advice": "荒庄/黄庄等对局结束横幅动效复用基座对局结束提示，仅替换文案，不新增节点或资源。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "荒庄横幅",
+          "流局/对局结束提示"
+        ],
+        "not_suitable_for": []
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "GangWordAni": {
+      "role_desc": "杠字动画（碰/吃/杠操作大字）",
+      "placement_advice": "杠字动画复用基座现有动效（碰/吃/杠大字按皮肤切换，四家方位播放），不新增节点或资源。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "碰/吃/杠操作大字动画"
+        ],
+        "not_suitable_for": [
+          "为单个玩法另制操作大字"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "HuWordAni": {
+      "role_desc": "胡牌文字动效流程",
+      "placement_advice": "自摸/接炮/抢杠胡字效复用基座现有流程与表现：在胡牌者座位方位播放，抢杠时被抢者在自座位另播一次，各胡家同时起播；不修改组件、不新增节点。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "胡牌字效（自摸/接炮/抢杠）",
+          "胡牌动效的方位与同播规则"
+        ],
+        "not_suitable_for": [
+          "另制胡牌字效组件"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "RevealTiles": {
+      "role_desc": "摊牌展示与逻辑",
+      "placement_advice": "摊牌复用基座现有展示与逻辑，不修改组件、不新增节点。细则：本家固定第一行，其余按本家视角从上到下为下家、对家、上家，未参战座位不占行；有实际胡入牌的胡家把胡入牌单独放最右侧并标「胡」；每副暗杠四张全部摊开；癞子保留原牌面+癞角标、不叠绿色蒙版；抢杠后被抢者剩余手牌不展示被抢的第 4 张，原碰组三张照常；多人抢杠每位胡家单列同一张胡入牌。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "结算摊牌的行序与内容",
+          "胡入牌/暗杠/癞子摊牌规则"
+        ],
+        "not_suitable_for": []
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "MeldLayout": {
+      "role_desc": "杠组摆放规约",
+      "placement_advice": "杠/碰组摆放复用基座：底层左中右各一张、中位上方叠一张（补杠第四张叠原碰组中间牌上方）；用癞子替牌时放最左位；暗杠底层扣放；结算摊牌沿用行牌时已摆好的杠组（叠放、遮挡及牌面朝向不变）。不新增节点或资源。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "直杠/补杠/暗杠的组内摆放",
+          "癞子替牌在杠组中的位置"
+        ],
+        "not_suitable_for": []
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "DirectionArrow": {
+      "role_desc": "进张/供牌指示箭头",
+      "placement_advice": "进张指示箭头复用基座指示器（金色供牌箭头指向出牌玩家，直杠对叠于中间最上层的弃牌、补杠指向原碰组出牌人），由程序随副露实际格位摆放，不新增节点或资源。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "进张/供牌方向指示"
+        ],
+        "not_suitable_for": [
+          "另制指示箭头资源"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "WinLostBoard": {
+      "role_desc": "胜负底板冷暖切换",
+      "placement_advice": "结算底板复用基座结算主面板：由程序根据净得失切换暖色（胜）或冷色（败）底板及结果字，不新增底板资源。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "结算胜负底板与结果字切换"
+        ],
+        "not_suitable_for": [
+          "另制胜负底板"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "FinalStats": {
+      "role_desc": "大结算中间统计",
+      "placement_advice": "大结算中间统计复用基座现有展示与逻辑，不修改组件、不新增节点。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "大结算居中统计区展示"
+        ],
+        "not_suitable_for": [
+          "为大结算另建统计组件"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "TableCenterWindDisc": {
+      "role_desc": "桌心风盘区域（轮转盘+方向灯+倒计时）",
+      "placement_advice": "对局画面正中心的风盘/轮转盘区域，含 dashboard 底盘、东南西北方向灯（desk_light_east/north/south/west）和倒计时文本（KW_Clock_Num）。一切『桌心周围』『轮转盘附近』『风盘旁边』的需求优先路由到本区域，由程序挂到桌心层。区分：TableCenterTile 是盘面上平放的小麻将子（财神/癞子展示），本区域是风盘结构本身；与座位绑定的头像角标落 Player*Base，不落此处。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "桌心/轮转盘周围的信息展示",
+          "轮转盘方向指示（东南西北）",
+          "对局倒计时",
+          "桌心附近阶段性信息（选点提示、倒计时等）"
+        ],
+        "not_suitable_for": [
+          "与座位绑定的头像角标（应落 Player*Base）",
+          "全局弹窗内容",
+          "财神/癞子单张牌展示（用 TableCenterTile）"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "TableCenterTile": {
+      "role_desc": "桌心牌位（小麻将子）",
+      "placement_advice": "桌心牌位的实际表现是桌面上平放的一个小麻将子，基座用于展示财神/癞子等关键单张牌。一切『桌心亮出 1~3 张牌』的需求（财神、牌尾翻牌候选、补杠候选）属同一表现家族，复用基座桌心牌位并复制实例完成，不另造牌位节点。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "财神/癞子展示",
+          "桌心 1~3 张候选牌展示"
+        ],
+        "not_suitable_for": [
+          "为桌心亮牌另造新节点"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "ViewStackSafeArea": {
+      "role_desc": "对局画面分区与常驻信息落位（安全区）",
+      "placement_advice": "对局画面分区：中部是麻将子区域，两侧是玩家头像等信息区，顶部左上角安全区适合放牌局过程中常驻显示的内容（玩法/模式/局数等）。各分区已有常驻元素，新增常驻信息优先落顶部左上角安全区空余处，不挤占中部牌区与两侧头像区。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 99
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "牌局过程中常驻显示的信息（落顶部左上角区域）"
+        ],
+        "not_suitable_for": [
+          "在中部牌区或两侧头像区新增常驻信息"
+        ]
+      }
+    },
+    "GameRuleView": {
+      "role_desc": "游戏玩法规则（玩家打开游戏内规则说明）",
+      "placement_advice": "玩家通过游戏内规则入口打开当前玩法的规则说明。复用基座已有的规则入口和说明界面，按当前玩法提供规则内容，不新增节点或资源。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 1
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "玩家打开游戏内规则说明",
+          "查看当前玩法的规则内容"
+        ],
+        "not_suitable_for": [
+          "修改对局规则或配置玩法选项"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "SettleContinueButton": {
+      "role_desc": "小结算底部主按钮（继续游戏/查看结算）",
+      "placement_advice": "小结算底部主按钮复用基座小结算底部主功能区按钮：非末局显示「继续游戏」，点击后发送准备，准备成功后清除上一局桌面并关闭小结算，同时只清除本人上一局头像买点标签；末局显示「查看结算」，点击打开大结算，大结算数据未到时点击不打开；当前局数达到总盘数、已经总结算或房间已解散时为末局，总盘数为 0 时不按局数判定末局。复用基座按钮，不新增节点或资源。",
+      "capacity_boundary": {
+        "spatial_level": "light",
+        "max_display_items": 1
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "小结算底部主按钮的继续游戏与查看结算切换",
+          "小结算继续发准备、清桌与末局进入大结算"
+        ],
+        "not_suitable_for": [
+          "在牌桌顶层另建独立继续按钮"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "SettleLongPressView": {
+      "role_desc": "小结算长按查看牌桌（整页透明度切换）",
+      "placement_advice": "小结算已打开时按住长按查看按钮满 0.05 秒，将小结算整页透明度设为 0 露出底下终局牌桌；0.05 秒内松手不露出；露出后松手透明度恢复到 1，仍是同一张小结算；主按钮不走这段按住；长按只查看本局已定终局桌面与可公开牌组，不重新计分、不改变已确认结果。复用基座长按查看交互，不新增节点或资源。",
+      "capacity_boundary": {
+        "spatial_level": "light",
+        "max_display_items": 1
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "小结算按住露出终局牌桌",
+          "小结算整页透明度切换与松手恢复"
+        ],
+        "not_suitable_for": [
+          "长按查看时重新计分或改动已确认结算"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    },
+    "SettleLayout": {
+      "role_desc": "小结算整体布局（牌桌压暗、主结算面板与玩家行垂直居中）",
+      "placement_advice": "固定骨架：压暗背景 + 4 家信息槽位；每槽固定 3 块结构：头像+昵称、胡牌番形提示+牌组、得分信息；可变内容为各槽内的标签文案、分项明细、番型列举；具体细节布局根据实际工程文件决定。",
+      "capacity_boundary": {
+        "spatial_level": "heavy",
+        "max_display_items": 4
+      },
+      "usage_rule": {
+        "suitable_for": [
+          "小结算主面板布局与胜负底板选择",
+          "小结算玩家行人数排列与垂直居中布局"
+        ],
+        "not_suitable_for": [
+          "改变顶部房间信息区或底部功能区的位置"
+        ]
+      },
+      "decision_key": "element_host_scope",
+      "value": "reuse_only"
+    }
+  }
+}

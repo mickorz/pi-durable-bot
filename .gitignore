@@ -10,3 +10,4 @@ skills/
 packages/workflow-client/dist/
 .mstack-state.json
 /thirdparties/opencode-dynamic-workflows/
+xtemp/

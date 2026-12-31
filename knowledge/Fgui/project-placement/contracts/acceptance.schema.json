@@ -1,0 +1,195 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "acceptance.schema.json",
+  "title": "FGUIPlacementAcceptance",
+  "description": "步骤 7 验收入口（acceptance.py 产出）：机械验收结果 + 残余语义问答 + 输入指纹；前端放行只认本文件与 checks.json。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "batch_id",
+    "st_file",
+    "status",
+    "checks",
+    "elements",
+    "artifacts",
+    "knowledge_refs",
+    "issues",
+    "residual_questions",
+    "input_digest"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "batch_id": {
+      "type": "string",
+      "pattern": "^st[0-9]+$"
+    },
+    "st_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "PENDING_REVIEW",
+        "FAIL"
+      ]
+    },
+    "checks": {
+      "type": "object",
+      "required": [
+        "status",
+        "summary"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "object"
+        }
+      }
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "element_id",
+          "node_name",
+          "passed"
+        ],
+        "properties": {
+          "element_id": {
+            "type": "string"
+          },
+          "node_name": {
+            "type": "string"
+          },
+          "target_xml": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rect": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "resource_form": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relations_count": {
+            "type": "integer"
+          },
+          "controller_count": {
+            "type": "integer"
+          },
+          "passed": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "required",
+          "ok"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "knowledge_refs": {
+      "type": "object",
+      "required": [
+        "total",
+        "passed"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "passed": {
+          "type": "integer"
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "residual_questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "question",
+          "resolved"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "resolved": {
+            "type": "boolean"
+          },
+          "answer": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "outcome": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "input_digest": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    }
+  }
+}

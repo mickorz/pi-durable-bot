@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FGUIArtLayoutMeta",
+  "type": "object",
+  "required": ["canvas_size", "items"],
+  "properties": {
+    "canvas_size": {
+      "type": "array",
+      "items": { "type": "integer" },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "reference_zone": {
+      "type": "object",
+      "properties": {
+        "y_range": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "count": { "type": "integer" }
+      }
+    },
+    "generation_zone": {
+      "type": "object",
+      "properties": {
+        "y_range": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "count": { "type": "integer" }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "asset_name",
+          "package",
+          "raw_dimensions",
+          "crop_box",
+          "target_path",
+          "content_description"
+        ],
+        "properties": {
+          "index": { "type": "integer" },
+          "asset_name": { "type": "string" },
+          "package": { "type": "string" },
+          "raw_dimensions": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "aspect_ratio": { "type": "number" },
+          "box_1600x900": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "crop_box": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "target_path": { "type": "string" },
+          "content_description": { "type": "string" }
+        }
+      }
+    }
+  }
+}

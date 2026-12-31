@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "layout.schema.json",
+  "title": "FGUILayout",
+  "description": "S4 solver 产物：每节点 rect + provenance（anchor|ref|knowledge）。",
+  "type": "object",
+  "required": [
+    "batch_id",
+    "st_file",
+    "elements"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "pattern": "^st[0-9]+$"
+    },
+    "st_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "elements": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": [
+          "element_id",
+          "node_name",
+          "rect",
+          "provenance"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "node_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rect": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "integer"
+            }
+          },
+          "provenance": {
+            "type": "object",
+            "required": [
+              "source_type",
+              "formula",
+              "inputs"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "source_type": {
+                "type": "string",
+                "enum": [
+                  "anchor",
+                  "ref",
+                  "knowledge"
+                ]
+              },
+              "formula": {
+                "type": "string",
+                "minLength": 1
+              },
+              "inputs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

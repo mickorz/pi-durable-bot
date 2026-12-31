@@ -1,0 +1,13 @@
+{
+  "gameId": "42360",
+  "gameKey": "BaoShan",
+  "client_res_id": "42360",
+  "baseline_id": "42355",
+  "variant": "保山1231",
+  "model": "biangfeng-gateway/deepseek-v4.1-flash-official",
+  "imageModel": "seedream-5.5",
+  "concurrency": {
+    "agent": 12,
+    "art": 4
+  }
+}

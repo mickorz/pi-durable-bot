@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FGUIArtGenerationResult",
+  "type": "object",
+  "required": ["status", "project_title", "timestamp", "summary", "assets"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["success", "failed", "partial"]
+    },
+    "project_title": { "type": "string" },
+    "timestamp": { "type": "string" },
+    "summary": {
+      "type": "object",
+      "required": ["total", "completed", "failed"],
+      "properties": {
+        "total": { "type": "integer" },
+        "completed": { "type": "integer" },
+        "failed": { "type": "integer" }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset_name", "target_path", "dimensions", "status"],
+        "properties": {
+          "asset_name": { "type": "string" },
+          "target_path": { "type": "string" },
+          "dimensions": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "status": {
+            "type": "string",
+            "enum": ["success", "failed", "skipped"]
+          },
+          "error": { "type": "string" }
+        }
+      }
+    }
+  }
+}

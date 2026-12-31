@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FGUIPlacementResult",
+  "description": "Schema for machine placement verification result in fgui_project_placement skill",
+  "type": "object",
+  "required": ["version", "status", "verified_at", "summary", "modified_files", "verifications"],
+  "properties": {
+    "version": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "FAIL"]
+    },
+    "verified_at": { "type": "string" },
+    "summary": {
+      "type": "object",
+      "required": ["total_actions", "applied_count", "already_applied_count", "blocked_count", "modified_files_count"],
+      "properties": {
+        "total_actions": { "type": "integer" },
+        "applied_count": { "type": "integer" },
+        "already_applied_count": { "type": "integer" },
+        "blocked_count": { "type": "integer" },
+        "modified_files_count": { "type": "integer" }
+      }
+    },
+    "modified_files": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "verifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gate_id", "gate_name", "status"],
+        "properties": {
+          "gate_id": { "type": "integer" },
+          "gate_name": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["PASS", "FAIL", "WARN"]
+          },
+          "message": { "type": "string" },
+          "errors": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "fgui_asset_index_v2",
+  "name": "素材库索引",
+  "sourcePsd": "选择弹窗.psd",
+  "updatedAt": "2026-12-30",
+  "layouts": [
+    {
+      "id": "layout_select_popup",
+      "name": "选择弹窗",
+      "file": "组合模板/选择弹窗.json",
+      "description": "选择弹窗的固定组装逻辑：背景尺寸、标题与按钮坐标、相对位置、间距，以及原始 5 个按钮槽位参考。",
+      "canvas": {
+        "width": 1626,
+        "height": 750
+      },
+      "components": [
+        "asset_select_popup_bg",
+        "asset_select_popup_title",
+        "asset_select_popup_btn_green",
+        "asset_select_popup_btn_orange"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "popup",
+      "name": "弹窗",
+      "index": "弹窗/索引.json",
+      "components": [
+        "背景框"
+      ]
+    },
+    {
+      "id": "button",
+      "name": "按钮",
+      "index": "按钮/索引.json",
+      "components": [
+        "按钮"
+      ]
+    },
+    {
+      "id": "prompt_text",
+      "name": "提示文字",
+      "index": "提示文字/索引.json",
+      "components": [
+        "局内提示",
+        "弹窗标题",
+        "桌心标签",
+        "牌桌提示",
+        "结算提示",
+        "结算文字"
+      ]
+    },
+    {
+      "id": "tag",
+      "name": "标签",
+      "index": "标签/索引.json",
+      "components": [
+        "头像标签"
+      ]
+    }
+  ]
+}

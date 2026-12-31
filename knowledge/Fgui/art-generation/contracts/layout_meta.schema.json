@@ -1,0 +1,110 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FGUIArtLayoutMeta",
+  "description": "asset_match_prepare.py 产出的画布元数据（layout_version 3）。写入方：prepare；消费方：asset_match_generate.py（aspect_ratio）与 asset_match_place.py（items[].crop_box / target_size / protos[].color_refs）。",
+  "type": "object",
+  "required": [
+    "layout_version",
+    "request_id",
+    "request_title",
+    "retry",
+    "canvas_size",
+    "aspect_ratio",
+    "protos",
+    "items"
+  ],
+  "properties": {
+    "layout_version": { "const": 3 },
+    "request_id": { "type": "string" },
+    "request_title": { "type": "string" },
+    "retry": { "type": "boolean" },
+    "canvas_size": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 1 },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "aspect_ratio": {
+      "type": "string",
+      "enum": ["16:9", "3:2", "4:3", "1:1"]
+    },
+    "protos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ref_no", "asset_id", "file", "text", "box", "color_refs"],
+        "properties": {
+          "ref_no": { "type": "integer", "minimum": 1 },
+          "asset_id": { "type": "string" },
+          "file": { "type": "string" },
+          "text": { "type": ["string", "null"] },
+          "box": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "color_refs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["asset_id", "file", "hue", "sat", "val"],
+              "properties": {
+                "asset_id": { "type": "string" },
+                "file": { "type": "string" },
+                "hue": { "type": ["number", "null"] },
+                "sat": { "type": "number" },
+                "val": { "type": "number" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "asset_name",
+          "text",
+          "style_override",
+          "same_style_from",
+          "proto_id",
+          "proto_ref_no",
+          "target_size",
+          "box",
+          "crop_box"
+        ],
+        "properties": {
+          "index": { "type": "integer", "minimum": 1 },
+          "asset_name": { "type": "string" },
+          "text": { "type": ["string", "null"] },
+          "style_override": { "type": ["string", "null"] },
+          "same_style_from": { "type": ["string", "null"] },
+          "proto_id": { "type": "string" },
+          "proto_ref_no": { "type": "integer", "minimum": 1 },
+          "target_size": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 1 },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "box": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "crop_box": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "seat_by_component": {
+    "PlayerSelf": "self",
+    "PlayerSelfBase": "self",
+    "PlayerRight": "right",
+    "PlayerRightBase": "right",
+    "PlayerTop": "top",
+    "PlayerTopBase": "top",
+    "PlayerLeft": "left",
+    "PlayerLeftBase": "left"
+  },
+  "seat_by_player_index": {
+    "0": "self",
+    "1": "right",
+    "2": "top",
+    "3": "left"
+  },
+  "role_keywords": {
+    "牌面": ["牌面", "麻将", "卡牌", "牌"],
+    "手牌": ["手牌", "麻将", "卡牌", "牌"],
+    "牌组": ["牌组", "牌", "麻将"],
+    "头像": ["头像", "用户头像", "UserHead"],
+    "按钮": ["按钮", "操作按钮", "Btn", "Button"],
+    "文本": ["文本", "文字", "label", "Label"],
+    "数值": ["数值", "分数", "数字"],
+    "倒计时": ["倒计时", "时间"],
+    "动画": ["动画", "动效", "Ani"],
+    "底板": ["底板", "背景", "底图", "底部"],
+    "提示": ["提示", "Tip", "提示动效"],
+    "显示对象": ["显示对象", "图元", "展示"],
+    "标题": ["标题", "title"],
+    "横幅": ["横幅", "banner", "信息栏"],
+    "箭头": ["箭头", "arrow"],
+    "面板": ["面板", "弹窗", "Panel"],
+    "控件": ["控件", "组件"]
+  },
+  "big_reference_keywords": [
+    "桌心",
+    "盘面",
+    "面板",
+    "底板",
+    "桌面",
+    "骰盘",
+    "骰子盘",
+    "轮转盘",
+    "桌心盘",
+    "牌桌中央"
+  ],
+  "big_reference_name_hints": [
+    "Desk",
+    "Board",
+    "BackView",
+    "MainView"
+  ]
+}

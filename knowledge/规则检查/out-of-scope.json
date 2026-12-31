@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "rules": [
+    {
+      "id": "SCOPE-002",
+      "name": "胜负底板",
+      "keywords": [
+        "胜负底板"
+      ],
+      "stages": [
+        "小结算"
+      ],
+      "matchName": true,
+      "matchSlots": true,
+      "diffs": [
+        "修改",
+        "新增"
+      ],
+      "reason": "基座无此底板，本期不做",
+      "at": "2026-12-11T06:02:24.041Z"
+    }
+  ]
+}

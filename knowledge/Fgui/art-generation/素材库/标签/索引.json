@@ -1,0 +1,111 @@
+{
+  "schema": "fgui_asset_category_v2",
+  "id": "tag",
+  "name": "标签",
+  "assets": [
+    {
+      "id": "asset_tag_avatar_yang1pig_orange",
+      "name": "头像标签-养1猪（橙色）",
+      "prompt_desc": "橙色标签",
+      "file": "标签/头像标签-正面.png",
+      "sha256": "f8edcc5c451c681c3f4ffff91be6840f0d35e67f123c23a881022475a753b6cf",
+      "category": "标签",
+      "component": "头像标签",
+      "text": "养1猪",
+      "imageSize": {
+        "width": 63,
+        "height": 31
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "shape": "圆角矩形小标签（胶囊底+烘焙文字一体）",
+        "font": "小号粗体字",
+        "color": "橙红到橙黄渐变底，金色描边/高光边框，白色文字带暖色描边",
+        "decor": "边缘高光描边，轻微柔边阴影",
+        "keywords": [
+          "橙色",
+          "圆角标签",
+          "胶囊",
+          "头像角标",
+          "状态标签",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "头像旁标识标签",
+        "头像旁状态角标",
+        "橙色头像角标",
+        "多档头像标签"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [
+        "asset_tag_avatar_buyang_purple"
+      ],
+      "tags": [
+        "标签",
+        "头像标签",
+        "头像角标",
+        "养1猪",
+        "橙色",
+        "状态标签"
+      ],
+      "variant": "正面",
+      "visual_type": "图文标签",
+      "psd": "标签/头像标签-正面.psd"
+    },
+    {
+      "id": "asset_tag_avatar_buyang_purple",
+      "name": "头像标签-不养（蓝紫色）",
+      "prompt_desc": "蓝紫色标签",
+      "file": "标签/头像标签-负面.png",
+      "sha256": "d53cdc4c479d1d3ee244be3af4aeb9cd189e741077b078c31b05a2db5fca9db9",
+      "category": "标签",
+      "component": "头像标签",
+      "text": "不养",
+      "imageSize": {
+        "width": 63,
+        "height": 31
+      },
+      "format": "PNG",
+      "hasAlpha": true,
+      "style": {
+        "shape": "圆角矩形小标签（胶囊底+烘焙文字一体）",
+        "font": "小号粗体字",
+        "color": "蓝紫到浅蓝紫渐变底，浅白/淡蓝描边边框，白色文字带蓝色描边",
+        "decor": "边缘高光描边，柔边过渡",
+        "keywords": [
+          "蓝紫",
+          "紫色",
+          "圆角标签",
+          "胶囊",
+          "头像角标",
+          "状态标签",
+          "已烘焙文字"
+        ]
+      },
+      "suitableFor": [
+        "头像旁标识标签",
+        "头像旁状态角标",
+        "蓝紫色头像角标",
+        "多档头像标签"
+      ],
+      "relatedLayouts": [],
+      "relatedAssets": [
+        "asset_tag_avatar_yang1pig_orange"
+      ],
+      "tags": [
+        "标签",
+        "头像标签",
+        "头像角标",
+        "不养",
+        "蓝紫",
+        "紫色",
+        "状态标签"
+      ],
+      "variant": "负面",
+      "visual_type": "图文标签",
+      "psd": "标签/头像标签-负面.psd"
+    }
+  ]
+}

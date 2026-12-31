@@ -1,0 +1,200 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "workorder.schema.json",
+  "title": "FGUIWorkorder",
+  "description": "S4 编译产物：actions 覆盖全部非 blocked 落位元素（new_view/existing_view），reuse_declarations 覆盖全部非 blocked 复用基座能力元素（reuse_base_capability），每项带 element_id 回溯；add_controller 必填 consumed_by 与 details.knowledge_ref（05#控制器职责与浮层显隐）；image_slots[N] 配 N 条 register_resource + N 条 placeholder_png。",
+  "type": "object",
+  "required": [
+    "batch_id",
+    "st_file",
+    "actions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "pattern": "^st[0-9]+$"
+    },
+    "st_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": [
+          "action_id",
+          "element_id",
+          "kind",
+          "target_file",
+          "details"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ensure_package",
+              "ensure_component",
+              "copy_component",
+              "place_element",
+              "modify",
+              "add_controller",
+              "bind_gear",
+              "register_resource",
+              "placeholder_png"
+            ]
+          },
+          "target_file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "details": {
+            "type": "object"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "add_controller"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "details": {
+                  "type": "object",
+                  "required": [
+                    "consumed_by",
+                    "knowledge_ref"
+                  ],
+                  "properties": {
+                    "consumed_by": {
+                      "type": "string",
+                      "enum": [
+                        "gear",
+                        "instance",
+                        "program"
+                      ]
+                    },
+                    "knowledge_ref": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "placeholder_png"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "details": {
+                  "type": "object",
+                  "required": [
+                    "size",
+                    "text",
+                    "design_color",
+                    "asset_category"
+                  ],
+                  "properties": {
+                    "size": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "design_color": {
+                      "type": "string"
+                    },
+                    "asset_category": {
+                      "type": "string",
+                      "enum": [
+                        "button",
+                        "text",
+                        "title",
+                        "avatar",
+                        "avatar_badge",
+                        "icon",
+                        "background",
+                        "animation",
+                        "decor",
+                        "other"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "reuse_declarations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "element_id",
+          "rule_id",
+          "capability_key",
+          "mount_note",
+          "knowledge_ref"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capability_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mount_note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "knowledge_ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

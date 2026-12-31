@@ -1,0 +1,497 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "layout-input.schema.json",
+  "title": "FGUILayoutInput",
+  "description": "S4 模型决策输入：agent 只写关系/尺寸来源/资源决策（不写最终 rect）；resource_decision.form 枚举不含 graph 且必带 knowledge_ref（03#八）；涉及控制器必填 controllers[]（consumed_by 三路径 + knowledge_ref 05#控制器职责与浮层显隐）；可选 family_kind ∈ seat_info|seat_label|prompt_overlay（缺省 prompt_overlay、不卡跨度；声明依据 02#八 三分口径，与 ST 语义一致；06#一）。",
+  "type": "object",
+  "required": [
+    "batch_id",
+    "st_file",
+    "elements"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "type": "string",
+      "pattern": "^st[0-9]+$"
+    },
+    "st_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "elements": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": [
+          "element_id",
+          "node_name",
+          "node_type",
+          "host",
+          "resource_decision",
+          "relations",
+          "size_hint"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "node_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "family_kind": {
+            "type": "string",
+            "enum": [
+              "seat_info",
+              "seat_label",
+              "prompt_overlay"
+            ],
+            "default": "prompt_overlay",
+            "description": "可选；座位亲和三分口径（02#八 / 06#一）：seat_info=座位信息组（空隙带/近玩家侧，卡跨度与成员量级）、seat_label=座位微标签（随宿主锚点，不卡跨度）、prompt_overlay=独立提示（缺省，可贴盘，不卡跨度）；声明须与 ST 语义一致。"
+          },
+          "node_type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "text",
+              "component",
+              "list",
+              "loader"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "可选；最终文案（结构化字段）。无文字资产写空串。"
+          },
+          "asset_category": {
+            "type": "string",
+            "enum": [
+              "button",
+              "text",
+              "title",
+              "avatar",
+              "avatar_badge",
+              "icon",
+              "background",
+              "animation",
+              "decor",
+              "other"
+            ],
+            "description": "可选；资源类别（枚举口径同 workorder.schema.json placeholder_png.details.asset_category）。"
+          },
+          "host": {
+            "type": "object",
+            "required": [
+              "target_xml",
+              "parent"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "target_xml": {
+                "type": "string",
+                "minLength": 1
+              },
+              "parent": {
+                "type": "string"
+              }
+            }
+          },
+          "resource_decision": {
+            "type": "object",
+            "description": "资源形态决策（03#八 判定表）：form ∈ label | reuse | image_slots[N]（不含 graph）；knowledge_ref 指向知识节标题（如 03#八）。",
+            "required": [
+              "form",
+              "knowledge_ref"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "form": {
+                "type": "string",
+                "pattern": "^(label|reuse|image_slots\\[[1-9][0-9]*\\])$"
+              },
+              "knowledge_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reuse": {
+                "type": "object",
+                "required": [
+                  "ref",
+                  "note"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              },
+              "new": {
+                "type": "object",
+                "required": [
+                  "slot_name",
+                  "dims"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "slots": {
+                    "description": "仅补齐上游未明确的图片槽位，按目标文件名对应 slot_name，尺寸沿用 dims。",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["target_file", "text", "asset_category", "purpose"],
+                      "properties": {
+                        "target_file": {"type": "string", "minLength": 1},
+                        "text": {"type": "string"},
+                        "asset_category": {"type": "string", "minLength": 1},
+                        "purpose": {"type": "string", "minLength": 1},
+                        "design_color": {"type": "string"},
+                        "page": {"type": "string"},
+                        "label": {"type": "string"}
+                      }
+                    }
+                  },
+                  "slot_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "dims": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 1
+                    }
+                  },
+                  "scale9grid": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "reuse"
+                ],
+                "not": {
+                  "required": [
+                    "new"
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "new"
+                ],
+                "not": {
+                  "required": [
+                    "reuse"
+                  ]
+                }
+              }
+            ]
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "anchor"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "above",
+                    "below",
+                    "left_of",
+                    "right_of",
+                    "center_x",
+                    "center_y",
+                    "width_le",
+                    "same_row",
+                    "same_size",
+                    "gap"
+                  ]
+                },
+                "anchor": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "number"
+                },
+                "source": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "size_hint": {
+            "type": "object",
+            "required": [
+              "w",
+              "h",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "w": {
+                "type": "number",
+                "minimum": 0
+              },
+              "h": {
+                "type": "number",
+                "minimum": 0
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "ref": {
+            "type": "object",
+            "required": [
+              "image",
+              "roi"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "image": {
+                "type": "string",
+                "minLength": 1
+              },
+              "roi": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "controllers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "pages",
+                "consumed_by",
+                "knowledge_ref"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "pages": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": [
+                      "string",
+                      "object"
+                    ]
+                  }
+                },
+                "consumed_by": {
+                  "type": "string",
+                  "enum": [
+                    "gear",
+                    "instance",
+                    "program"
+                  ]
+                },
+                "knowledge_ref": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "initial_page": {
+                  "type": "string"
+                },
+                "exported": {
+                  "type": "boolean"
+                },
+                "visibility_owner": {
+                  "type": "string",
+                  "enum": [
+                    "program",
+                    "outer_controller"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "supplemental_actions": {
+      "type": "array",
+      "description": "少量无法从上游确定的特殊施工动作，由 solver/workorder_builder 消费，结构同正式 workorder action；不得承载全量工单",
+      "items": {
+        "type": "object",
+        "required": [
+          "action_id",
+          "element_id",
+          "kind",
+          "target_file",
+          "details"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "element_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ensure_package",
+              "ensure_component",
+              "place_element",
+              "modify",
+              "add_controller",
+              "bind_gear",
+              "register_resource",
+              "placeholder_png"
+            ]
+          },
+          "target_file": {
+            "type": "string",
+            "minLength": 1
+          },
+          "details": {
+            "type": "object"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "add_controller"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "details": {
+                  "type": "object",
+                  "required": [
+                    "consumed_by",
+                    "knowledge_ref"
+                  ],
+                  "properties": {
+                    "consumed_by": {
+                      "type": "string",
+                      "enum": [
+                        "gear",
+                        "instance",
+                        "program"
+                      ]
+                    },
+                    "knowledge_ref": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "placeholder_png"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "details": {
+                  "type": "object",
+                  "required": [
+                    "size",
+                    "text",
+                    "design_color",
+                    "asset_category"
+                  ],
+                  "properties": {
+                    "size": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "design_color": {
+                      "type": "string"
+                    },
+                    "asset_category": {
+                      "type": "string",
+                      "enum": [
+                        "button",
+                        "text",
+                        "title",
+                        "avatar",
+                        "avatar_badge",
+                        "icon",
+                        "background",
+                        "animation",
+                        "decor",
+                        "other"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
