@@ -80,6 +80,9 @@ async function handleProfilerApi(req, res, url, method, path) {
 		const sink = globalThis.__profilerSink;
 		return sendJsonOk(res, { hasSink: sink != null, diagnostics: sink?.diagnostics?.() ?? null, mode: sink?.mode ?? null });
 	}
+	if (path === "/api/health") {
+		return sendJsonOk(res, { ok: true, session: PROFILER_SESSION, spoolDir: profilerSpoolDir });
+	}
 	if (path === "/api/export/chrome") {
 		const { spans, running } = assembleSpans(events);
 		const { traceEvents } = exportChromeTrace(spans, running);
