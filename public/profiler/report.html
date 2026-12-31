@@ -46,16 +46,16 @@
 </main></div>
 
 <script>
-function __showErr(msg) {{
+function __showErr(msg) {
 	const b = document.getElementById("err-banner");
-	if (b) {{ b.style.display = "block"; b.textContent += (b.textContent ? "\n---\n" : "") + String(msg).slice(0, 2000); }}
-}}
+	if (b) { b.style.display = "block"; b.textContent += (b.textContent ? "\n---\n" : "") + String(msg).slice(0, 2000); }
+}
 window.addEventListener("error", (e) => __showErr((e.error && e.error.stack) || e.message || "unknown"));
 window.addEventListener("unhandledrejection", (e) => __showErr("rejection: " + ((e.reason && e.reason.stack) || e.reason)));
 const $=id=>document.getElementById(id);const fmt=n=>n==null?'未提供':Number(n).toLocaleString('en-US');const duration=n=>n==null?'未提供':n<60?Math.round(n)+'s':Math.floor(n/60)+'m '+String(Math.round(n%60)).padStart(2,'0')+'s';const clock=t=>t==null?'未提供':new Date(t*1000).toISOString().slice(11,19);const esc=x=>String(x??'—').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function initPrototype(data) {
 	let r=data[0],selected={type:'card',id:null},tab='trajectory',detail='summary',zoom=1,expanded=new Set();const colors={run:'#5276e2',wait:'#da951e',error:'#d96258',retry:'#9673d2',normal:'#5276e2',unknown:'#9aa6b5'};
-function kv(k,v){return '<div class="detail-kv"><span>'+esc(k)+'</span><span>'+esc(v)+'</span></div>'}function section(t,c){return '<section class="detail-section"><h3>'+esc(t)+'</h3>'+c+'</section>'}function note(x){return '<div class="note">'+esc(x)+'</div>'}function retryCount(c){return c.an+c.ref-2}function sessions(c){return r.sessions.filter(s=>s.card===c.id)}
+function kv(k,v){return '<div class="detail-kv"><span>'+esc(k)+'</span><span>'+esc(v)+'</span></div>'}function section(t,c){return '<section class="detail-section"><h3>'+esc(t)+'</h3>'+c+'</section>'}function note(x){return '<div class="note">'+esc(x)+'</div>'}function retryCount(c){return Math.max(0,(c.dispatch??1)-1)}function sessions(c){return r.sessions.filter(s=>s.card===c.id)}
 function renderRuns(){ $('runList').innerHTML=data.map(x=>'<button class="run '+(x.run===r.run?'active':'')+'" data-run="'+x.run+'"><div class="run-title"><i class="status"></i>'+esc(x.title||('第 '+x.run+' 次执行'))+'</div><div class="run-meta"><span>'+clock(x.start)+'</span><b>'+duration(x.elapsed)+'</b></div><div class="run-meta"><span>'+x.cards.length+' 卡 · '+x.sessions.length+' 会话</span></div></button>').join('');document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>pick(+b.dataset.run))}
 function pick(n){r=data[n-1];selected={type:'card',id:null};expanded=new Set();detail='summary';zoom=1;$('search').value='';$('filter').value='all';renderAll()}
 function metric(label,value,foot){return '<div class="metric"><div class="metric-label">'+label+'</div><div class="metric-value">'+value+'</div><div class="metric-foot">'+foot+'</div></div>'}
@@ -93,6 +93,17 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dat
 renderAll();
 }
 
+function normalizeUsage(raw) {
+	const r = raw ?? {};
+	const __num = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+	const input = __num(r.input ?? r["usage.input"]);
+	const output = __num(r.output ?? r["usage.output"]);
+	const cacheRead = __num(r.cacheRead ?? r["usage.cache_read"]);
+	const cacheWrite = __num(r.cacheWrite ?? r["usage.cache_write"]);
+	const totalKnown = __num(r.totalTokens ?? r["usage.total_tokens"] ?? r.total);
+	const contextTokens = input + cacheRead + cacheWrite + output > 0 ? input + cacheRead + cacheWrite + output : totalKnown;
+	return { input, output, cacheRead, cacheWrite, contextTokens };
+}
 // 数据适配器（P1C-6 报告视图）：把 m-stack Profiler 的 trace 事件流映射为原型 UI 的数据模型
 // 输入：/api/snapshot + /api/events（同一对话的真实采集事件）
 // 输出：原型渲染函数所需的 run 结构（cards / sessions / waits / waves / segments / 聚合统计）
@@ -139,18 +150,7 @@ async function loadConversationTitles(baseUrl = "") {
 }
 
 /** 拉宿主会话列表：traceId(conv-<id>) → 会话标题（对话命名的业务语义来源） */
-async function loadConversationTitles(baseUrl = "") {
-	try {
-		const r = await fetch(`${baseUrl}/api/conversations`);
-		const d = await r.json();
-		const items = Array.isArray(d) ? d : d.conversations ?? d.items ?? [];
-		const map = {};
-		for (const c of items) map[`conv-${c.id}`] = c.title;
-		return map;
-	} catch {
-		return {};
-	}
-}
+
 
 /** 从事件流构建原型 run 结构（单对话聚焦；多对话时每个 traceId 一个 run） */
 function toPrototypeRuns(events, snapshot, titles = {}) {
@@ -210,8 +210,8 @@ function buildRun(traceId, evs) {
 		const epochs = [
 			...taskLlm.map((e) => e.epochMs),
 			...taskAttempt.map((e) => e.epochMs),
-		].filter(Number.isFinite);
-		const cardStart = epochs.length ? Math.min(...epochs) : start;
+		].filter(Number.isFinite).map((v) => Math.round(v / 1000));
+		const cardStart = epochs.length ? Math.min(...epochs) : Math.round(start / 1000);
 		const cardEnd = epochs.length ? Math.max(...epochs) : cardStart;
 		const modelTime = taskLlm.reduce((a, e) => a + Number(e.durationMs ?? 0), 0);
 		const toolFail = taskTools.filter((e) => e.status === "error").length;
@@ -226,13 +226,15 @@ function buildRun(traceId, evs) {
 			: taskLlm.slice(0, 1).map((e) => ({ epochMs: e.epochMs, attrs: { attempt: 1, outcome: "done" }, invocationId: taskKey, kind: "attempt" }));
 		for (const a of sessionSource) {
 			const n = Number(a.attrs?.attempt ?? 1);
+			const sStartSec = Math.round(a.epochMs / 1000);
+			const sDurSec = Math.round(Number(a.durationMs ?? 0) / 1000);
 			cardSessions.push({
 				id: `${taskKey}-${n}`,
 				card: taskKey,
 				role: n === 1 ? "首派" : `重派 / 返工（第 ${n} 次尝试）`,
-				start: a.epochMs,
-				end: a.epochMs + Number(a.durationMs ?? 0) * 1000 || a.epochMs,
-				wall: Math.round(Number(a.durationMs ?? 0)),
+				start: sStartSec,
+				end: sStartSec + Math.max(1, sDurSec),
+				wall: Math.max(1, sDurSec),
 				status: a.attrs?.outcome === "faulted" ? "被中断" : a.attrs?.outcome === "done" ? "结束" : undefined,
 				calls: null,
 				model: null,
