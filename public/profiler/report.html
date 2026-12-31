@@ -15,6 +15,7 @@
 @media(max-width:900px){.content-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.insight-row{grid-template-columns:1fr}.cards-scroll{max-height:480px}.metric-value{font-size:18px}}
 </style>
 </head>
+<div id="err-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:#7a1f24;color:#ffd9db;font-size:12px;padding:8px;white-space:pre-wrap;font-family:monospace;max-height:40%;overflow:auto"></div>
 
 <header class="top"><div class="logo"><div class="mark"><span>M</span></div>M-Stack <span style="font-weight:450;color:#68758a">Profiler</span></div><div class="sep"></div><div class="top-breadcrumb">执行记录 <span> / </span><b>Skill 执行诊断</b></div><div class="top-actions"><span class="demo" id="dataMode">实时 Trace 数据</span><button id="exportBtn">导出数据</button></div></header>
 <div class="shell">
@@ -45,6 +46,12 @@
 </main></div>
 
 <script>
+function __showErr(msg) {
+	const b = document.getElementById("err-banner");
+	if (b) { b.style.display = "block"; b.textContent += (b.textContent ? "\n---\n" : "") + String(msg).slice(0, 2000); }
+}
+window.addEventListener("error", (e) => __showErr((e.error && e.error.stack) || e.message || "unknown"));
+window.addEventListener("unhandledrejection", (e) => __showErr("rejection: " + ((e.reason && e.reason.stack) || e.reason)));
 const $=id=>document.getElementById(id);const fmt=n=>n==null?'未提供':Number(n).toLocaleString('en-US');const duration=n=>n==null?'未提供':n<60?Math.round(n)+'s':Math.floor(n/60)+'m '+String(Math.round(n%60)).padStart(2,'0')+'s';const clock=t=>t==null?'未提供':new Date(t*1000).toISOString().slice(11,19);const esc=x=>String(x??'—').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function initPrototype(data) {
 	let r=data[0],selected={type:'card',id:null},tab='trajectory',detail='summary',zoom=1,expanded=new Set();const colors={run:'#5276e2',wait:'#da951e',error:'#d96258',retry:'#9673d2',normal:'#5276e2',unknown:'#9aa6b5'};
@@ -58,7 +65,7 @@ function renderHeader(){ $('runMeta').innerHTML='<span>第 '+r.run+' 次执行</
 function pos(t){return (t-r.start)/r.wall*100}function bar(start,end,color,txt,cls='',attr=''){let l=Math.max(0,pos(start)),w=Math.max(.25,Math.min(100-l,pos(end)-l));return '<button class="tracebar '+cls+'" style="left:'+l+'%;width:'+w+'%;background:'+color+'" '+attr+' title="'+esc(txt+' '+clock(start)+'–'+clock(end))+'">'+esc(txt)+'</button>'}
 function timelineHeader(){return '<div class="time-row"><div class="lane-label">相对时间 / UTC+8</div><div class="ruler">'+Array.from({length:7},(_,i)=>'<span class="tick" style="left:'+i/6*100+'%">'+duration(r.wall*i/6)+'</span>').join('')+'</div></div>'}
 function lane(label,html){return '<div class="lane"><div class="lane-label">'+label+'</div><div class="track">'+html+'</div></div>'}
-function renderTimeline(){let h=timelineHeader()+lane('Skill / FGUI',bar(r.start,r.end,'#dce6ff','FGUI 需求提取','skillband','data-root="1"'));if(r.run===1){h+=lane('主 Agent · wait',r.waits.map(w=>bar(w.start,w.start+w.duration,colors.wait,'#'+w.id,'','data-wait="'+w.id+'"')).join(''));h+=lane('空等 / 尾段',bar(r.segments[1].start,r.segments[1].end,'#f7cf87','返工结束 → 继续 check','lightlabel','data-root="1"'));h+=lane('派发波次',r.waves.map(w=>bar(w.start,w.start+15,'#9673d2',''+w.count,'wave','data-wave="'+w.id+'"')).join(''));$('timelineNotice').innerHTML='<span>24 条等待有起止时间（'+duration(r.waits.reduce((s,w)=>s+w.duration,0))+'）；最终总计 27 条 / '+duration(r.wait)+'，缺失的 3 条未绘制。</span>'}
+function renderTimeline(){let h=timelineHeader()+lane('Skill / FGUI',bar(r.start,r.end,'#dce6ff','FGUI 需求提取','skillband','data-root="1"'));if(r.run===1){h+=lane('主 Agent · wait',r.waits.map(w=>bar(w.start,w.start+w.duration,colors.wait,'#'+w.id,'','data-wait="'+w.id+'"')).join(''));if(r.segments[1])h+=lane('空等 / 尾段',bar(r.segments[1].start,r.segments[1].end,'#f7cf87','收尾 / 空闲段','lightlabel','data-root="1"'));h+=lane('派发波次',r.waves.map(w=>bar(w.start,w.start+15,'#9673d2',''+w.count,'wave','data-wave="'+w.id+'"')).join(''));$('timelineNotice').innerHTML='<span>'+r.waits.length+' 条等待有起止时间（'+duration(r.waits.reduce((s,w)=>s+w.duration,0))+'）。</span>'}
 else{h+=lane('阶段 / 恢复',r.segments.map(s=>bar(s.start,s.end,colors[s.kind],s.name,'','data-segment="'+r.segments.indexOf(s)+'"')).join(''));h+=lane('主 Agent 等待',bar(r.segments[2].start,r.segments[2].end,colors.wait,'恢复后空等 7m22s','','data-segment="2"'));$('timelineNotice').innerHTML='<span>报告仅提供阶段区间与每个子会话的耗时，未提供完整子会话起止时间。下方条形使用累计耗时，不表示时间位置。卡片累计与会话整数秒明细可能相差 1 秒（报告四舍五入口径）。</span>'}
 $('overviewTimeline').innerHTML=h;$('overviewTimeline').style.width=(zoom*100)+'%';$('zoomLabel').textContent='阶段轴 '+Math.round(zoom*100)+'%';
 document.querySelectorAll('[data-root]').forEach(b=>b.onclick=()=>select('root','root'));document.querySelectorAll('[data-wait]').forEach(b=>b.onclick=()=>select('wait',b.dataset.wait));document.querySelectorAll('[data-wave]').forEach(b=>b.onclick=()=>select('wave',b.dataset.wave));document.querySelectorAll('[data-segment]').forEach(b=>b.onclick=()=>select('segment',b.dataset.segment))}
@@ -85,11 +92,6 @@ function renderAll(){renderRuns();renderHeader();renderTimeline();renderCards();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{detail=b.dataset.detail;renderDetail()});$('search').oninput=renderCards;$('filter').onchange=renderCards;$('sort').onchange=renderCards;$('rootDetail').onclick=()=>select('root','root');$('zoomIn').onclick=()=>{zoom=Math.min(4,zoom*1.35);renderTimeline()};$('zoomOut').onclick=()=>{zoom=Math.max(1,zoom/1.35);renderTimeline()};$('resetZoom').onclick=()=>{zoom=1;renderTimeline();$('overviewScroll').scrollLeft=0};$('exportBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='trace-'+(r.runId||'run')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 renderAll();
 }
-
-// 数据就绪后初始化原型视图（脚本位于 body 末尾，DOM 已解析完毕）
-bootPrototype()
-	.then(() => initPrototype(window.__profilerData || []))
-	.catch((err) => __showErr("原型初始化失败：" + ((err && err.stack) || err)));
 
 // 数据适配器（P1C-6 报告视图）：把 m-stack Profiler 的 trace 事件流映射为原型 UI 的数据模型
 // 输入：/api/snapshot + /api/events（同一对话的真实采集事件）
@@ -287,8 +289,9 @@ function buildRun(traceId, evs) {
 		toolCalls: toolSpans.length,
 		toolTime: null,
 		fail: toolFailTotal,
-		concurrency: null,
-		concurrencyNote: "并发分布暂未采集（phase span 时间窗推导为后续项）",
+		// 近似并发（真实可算）：卡片会话跨度之和 / 墙时（含重叠，注明口径——原型同款算法）
+		concurrency: Number((cards.reduce((a, c) => a + c.wall, 0) / wall).toFixed(2)) || 0,
+		concurrencyNote: "会话跨度之和 / 墙时（含重叠，近似口径）",
 		limit: "未提供",
 		peak: "未提供",
 		anRetry: 0,
@@ -302,8 +305,6 @@ function buildRun(traceId, evs) {
 	};
 }
 
-
-// ---- 数据注入（替换原型的离线演示数据）----
 async function bootPrototype() {
 	try {
 		const events = await loadAllEvents();
@@ -314,7 +315,8 @@ async function bootPrototype() {
 		__showErr("数据加载失败：" + String(err).slice(0, 300));
 	}
 }
-window.addEventListener("DOMContentLoaded", bootPrototype);
-
+bootPrototype()
+	.then(() => initPrototype(window.__profilerData || []))
+	.catch((err) => __showErr("原型初始化失败：" + ((err && err.stack) || err)));
 </script>
 </html>
