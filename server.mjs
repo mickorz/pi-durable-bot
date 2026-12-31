@@ -470,7 +470,7 @@ async function route(req, res) {
 	}
 
 	// Agent Profiler 查询 API（/api/profiler*）——只读本地 trace spool，鉴权同外层
-	if (path.startsWith("/api/profiler") || path === "/api/snapshot" || path === "/api/runs" || path === "/api/events" || path === "/api/stream" || path === "/api/export/chrome") {
+	if (path.startsWith("/api/profiler") || path === "/api/snapshot" || path === "/api/runs" || path === "/api/events" || path === "/api/stream" || path === "/api/export/chrome" || path === "/api/health") {
 		await handleProfilerApi(req, res, url, method, path);
 		return;
 	}
