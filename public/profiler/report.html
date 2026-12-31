@@ -17,7 +17,7 @@
 </head>
 <div id="err-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:#7a1f24;color:#ffd9db;font-size:12px;padding:8px;white-space:pre-wrap;font-family:monospace;max-height:40%;overflow:auto"></div>
 
-<header class="top"><div class="logo"><div class="mark"><span>M</span></div>M-Stack <span style="font-weight:450;color:#68758a">Profiler</span></div><div class="sep"></div><div class="top-breadcrumb">执行记录 <span> / </span><b>Skill 执行诊断</b></div><div class="top-actions"><span class="demo" id="dataMode">实时 Trace 数据</span><a href="/profiler/classic.html" target="_blank" rel="noopener" class="tag" style="color:#8ab4f8;text-decoration:none">归因分析视图</a><button id="exportBtn">导出数据</button></div></header>
+<header class="top"><div class="logo"><div class="mark"><span>M</span></div>M-Stack <span style="font-weight:450;color:#68758a">Profiler</span></div><div class="sep"></div><div class="top-breadcrumb">执行记录 <span> / </span><b>Skill 执行诊断</b></div><div class="top-actions"><span class="demo" id="dataMode">实时 Trace 数据</span><button id="exportBtn">导出数据</button></div></header>
 <div class="shell">
 <aside class="sidebar"><div class="side-head"><b>执行记录</b><span class="tag">2 次</span></div><div class="group-label">保山1230 / FGUI</div><div id="runList"></div><div class="side-footer"><b style="color:#47566a">当前数据</b><br>Profiler 实时采集 · data/traces<br>仅采集已记录的事件</div></aside>
 <main>
@@ -46,20 +46,20 @@
 </main></div>
 
 <script>
-function __showErr(msg) {
+function __showErr(msg) {{
 	const b = document.getElementById("err-banner");
-	if (b) { b.style.display = "block"; b.textContent += (b.textContent ? "\n---\n" : "") + String(msg).slice(0, 2000); }
-}
+	if (b) {{ b.style.display = "block"; b.textContent += (b.textContent ? "\n---\n" : "") + String(msg).slice(0, 2000); }}
+}}
 window.addEventListener("error", (e) => __showErr((e.error && e.error.stack) || e.message || "unknown"));
 window.addEventListener("unhandledrejection", (e) => __showErr("rejection: " + ((e.reason && e.reason.stack) || e.reason)));
 const $=id=>document.getElementById(id);const fmt=n=>n==null?'未提供':Number(n).toLocaleString('en-US');const duration=n=>n==null?'未提供':n<60?Math.round(n)+'s':Math.floor(n/60)+'m '+String(Math.round(n%60)).padStart(2,'0')+'s';const clock=t=>t==null?'未提供':new Date(t*1000).toISOString().slice(11,19);const esc=x=>String(x??'—').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function initPrototype(data) {
 	let r=data[0],selected={type:'card',id:null},tab='trajectory',detail='summary',zoom=1,expanded=new Set();const colors={run:'#5276e2',wait:'#da951e',error:'#d96258',retry:'#9673d2',normal:'#5276e2',unknown:'#9aa6b5'};
 function kv(k,v){return '<div class="detail-kv"><span>'+esc(k)+'</span><span>'+esc(v)+'</span></div>'}function section(t,c){return '<section class="detail-section"><h3>'+esc(t)+'</h3>'+c+'</section>'}function note(x){return '<div class="note">'+esc(x)+'</div>'}function retryCount(c){return c.an+c.ref-2}function sessions(c){return r.sessions.filter(s=>s.card===c.id)}
-function renderRuns(){ $('runList').innerHTML=data.map(x=>'<button class="run '+(x.run===r.run?'active':'')+'" data-run="'+x.run+'"><div class="run-title"><i class="status"></i>第 '+x.run+' 次执行</div><div class="run-meta"><span>'+clock(x.start)+'</span><b>'+duration(x.elapsed)+'</b></div><div class="run-meta"><span>'+x.cards.length+' 卡 · '+x.sessions.length+' 会话</span></div></button>').join('');document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>pick(+b.dataset.run))}
+function renderRuns(){ $('runList').innerHTML=data.map(x=>'<button class="run '+(x.run===r.run?'active':'')+'" data-run="'+x.run+'"><div class="run-title"><i class="status"></i>'+esc(x.title||('第 '+x.run+' 次执行'))+'</div><div class="run-meta"><span>'+clock(x.start)+'</span><b>'+duration(x.elapsed)+'</b></div><div class="run-meta"><span>'+x.cards.length+' 卡 · '+x.sessions.length+' 会话</span></div></button>').join('');document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>pick(+b.dataset.run))}
 function pick(n){r=data[n-1];selected={type:'card',id:null};expanded=new Set();detail='summary';zoom=1;$('search').value='';$('filter').value='all';renderAll()}
 function metric(label,value,foot){return '<div class="metric"><div class="metric-label">'+label+'</div><div class="metric-value">'+value+'</div><div class="metric-foot">'+foot+'</div></div>'}
-function renderHeader(){ $('runMeta').innerHTML='<span>第 '+r.run+' 次执行</span><span>·</span><span class="mono">fgui_delivery_generator</span>';$('runId').textContent='Run '+r.runId.slice(0,8);$('runTime').textContent=clock(r.start)+' — '+clock(r.end)+' (UTC+8)';$('navNote').textContent=r.run===1?'完整会话时间 · 末段汇总':'部分时间明细 · 不推测起止';$('metrics').innerHTML=metric('Skill 有效耗时',duration(r.elapsed),'墙时 '+duration(r.wall)+(r.run===2?' · 中断 1m46s':''))+metric('主 Agent 等待',duration(r.wait),r.waitCalls+' 次 · 占有效时长 '+Math.round(r.wait/r.elapsed*100)+'%')+metric('业务卡 / 子会话',r.cards.length+' <small>/ '+r.sessions.length+'</small>',(r.sessions.length-r.cards.length)+' 个额外会话')+metric('子 Agent 模型请求',fmt(r.modelCalls),duration(r.modelTime)+' · 累计并行')+metric('工具失败 / 重试',r.fail+' <small>/ '+(r.anRetry+r.refRetry)+'</small>','工具调用 '+fmt(r.toolCalls)+' 次');$('source').textContent='来源：'+r.source;
+function renderHeader(){ $('runMeta').innerHTML='<span>'+esc(r.title||('第 '+r.run+' 次执行'))+'</span><span>·</span><span class="mono">'+esc(r.skill||'durable-workflow')+'</span>';$('runId').textContent='Run '+String(r.runId||'').slice(0,8);$('runTime').textContent=clock(r.start)+' — '+clock(r.end)+' (UTC+8)';$('navNote').textContent=r.run===1?'完整会话时间 · 末段汇总':'部分时间明细 · 不推测起止';$('metrics').innerHTML=metric('Skill 有效耗时',duration(r.elapsed),'墙时 '+duration(r.wall)+(r.run===2?' · 中断 1m46s':''))+metric('主 Agent 等待',duration(r.wait),r.waitCalls+' 次 · 占有效时长 '+Math.round(r.wait/r.elapsed*100)+'%')+metric('业务卡 / 子会话',r.cards.length+' <small>/ '+r.sessions.length+'</small>',(r.sessions.length-r.cards.length)+' 个额外会话')+metric('子 Agent 模型请求',fmt(r.modelCalls),duration(r.modelTime)+' · 累计并行')+metric('工具失败 / 重试',r.fail+' <small>/ '+(r.anRetry+r.refRetry)+'</small>','工具调用 '+fmt(r.toolCalls)+' 次');$('source').textContent='来源：'+r.source;
  $('diagnosis').innerHTML=r.run===1?'<div class="insight-row"><button class="insight" data-card="I-TURN-01"><i class="alert-dot"></i><div><b>I-TURN-01 长尾 + 重派</b><small>首派 49m16s · 重派 9m37s</small></div><span>›</span></button><button class="insight" data-go="scheduler"><i class="alert-dot amber"></i><div><b>返工结束后主 Agent 空等</b><small>15:41:20 — 15:54:11 · 约 13m</small></div><span>›</span></button><button class="insight" data-go="retry"><i class="alert-dot purple"></i><div><b>17 张卡 refine 重试</b><small>合计 31 次 · 65 次工具失败</small></div><span>›</span></button></div>':'<div class="insight-row"><button class="insight" data-go="scheduler"><i class="alert-dot"></i><div><b>中断 / 恢复后空等</b><small>中断 1m46s · 重派前 7m22s</small></div><span>›</span></button><button class="insight" data-card="V-SETTLE-03"><i class="alert-dot purple"></i><div><b>V-SETTLE-03 重做三次</b><small>3 个会话累计 28m17s</small></div><span>›</span></button><button class="insight" data-go="retry"><i class="alert-dot amber"></i><div><b>并发 50 未生效</b><small>首段最多 8，恢复后仅剩 4 卡</small></div><span>›</span></button></div>';
  document.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{switchTab('trajectory');select('card',b.dataset.card)});document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>switchTab(b.dataset.go))}
 function pos(t){return (t-r.start)/r.wall*100}function bar(start,end,color,txt,cls='',attr=''){let l=Math.max(0,pos(start)),w=Math.max(.25,Math.min(100-l,pos(end)-l));return '<button class="tracebar '+cls+'" style="left:'+l+'%;width:'+w+'%;background:'+color+'" '+attr+' title="'+esc(txt+' '+clock(start)+'–'+clock(end))+'">'+esc(txt)+'</button>'}
@@ -124,8 +124,36 @@ async function loadSnapshot(baseUrl = "") {
 	return r.json();
 }
 
+/** 拉宿主会话列表：traceId(conv-<id>) → 会话标题（对话命名的业务语义来源） */
+async function loadConversationTitles(baseUrl = "") {
+	try {
+		const r = await fetch(`${baseUrl}/api/conversations`);
+		const d = await r.json();
+		const items = Array.isArray(d) ? d : d.conversations ?? d.items ?? [];
+		const map = {};
+		for (const c of items) map[`conv-${c.id}`] = c.title;
+		return map;
+	} catch {
+		return {};
+	}
+}
+
+/** 拉宿主会话列表：traceId(conv-<id>) → 会话标题（对话命名的业务语义来源） */
+async function loadConversationTitles(baseUrl = "") {
+	try {
+		const r = await fetch(`${baseUrl}/api/conversations`);
+		const d = await r.json();
+		const items = Array.isArray(d) ? d : d.conversations ?? d.items ?? [];
+		const map = {};
+		for (const c of items) map[`conv-${c.id}`] = c.title;
+		return map;
+	} catch {
+		return {};
+	}
+}
+
 /** 从事件流构建原型 run 结构（单对话聚焦；多对话时每个 traceId 一个 run） */
-function toPrototypeRuns(events, snapshot) {
+function toPrototypeRuns(events, snapshot, titles = {}) {
 	const byTrace = new Map();
 	for (const e of events) {
 		const key = String(e.traceId ?? "assistant");
@@ -137,7 +165,11 @@ function toPrototypeRuns(events, snapshot) {
 	}
 	// 按开始时间升序（run 序号）
 	runs.sort((a, b) => a.start - b.start);
-	runs.forEach((r, i) => (r.run = i + 1));
+	runs.forEach((r, i) => {
+		r.run = i + 1;
+		const convId = r.runId.startsWith("conv-") ? r.runId.slice(5) : null;
+		if (convId && titles[`conv-${convId}`]) r.title = titles[`conv-${convId}`];
+	});
 	return runs;
 }
 
@@ -307,9 +339,8 @@ function buildRun(traceId, evs) {
 
 async function bootPrototype() {
 	try {
-		const events = await loadAllEvents();
-		const snapshot = await loadSnapshot();
-		window.__profilerData = toPrototypeRuns(events, snapshot);
+		const [events, snapshot, titles] = await Promise.all([loadAllEvents(), loadSnapshot(), loadConversationTitles()]);
+		window.__profilerData = toPrototypeRuns(events, snapshot, titles);
 	} catch (err) {
 		window.__profilerData = [];
 		__showErr("数据加载失败：" + String(err).slice(0, 300));
