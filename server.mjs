@@ -141,10 +141,12 @@ const staticAssets = {
 	"/app.js": { file: publicFile("app.js"), type: "text/javascript; charset=utf-8" },
 	"/v3.js": { file: publicFile("v3.js"), type: "text/javascript; charset=utf-8" },
 	"/failures.js": { file: publicFile("failures.js"), type: "text/javascript; charset=utf-8" },
-	"/profiler/": { file: publicFile("profiler/index.html"), type: "text/html; charset=utf-8" },
-	"/profiler/index.html": { file: publicFile("profiler/index.html"), type: "text/html; charset=utf-8" },
+	"/profiler/": { file: publicFile("profiler/report.html"), type: "text/html; charset=utf-8" },
+	"/profiler/index.html": { file: publicFile("profiler/report.html"), type: "text/html; charset=utf-8" },
+	"/profiler/report.html": { file: publicFile("profiler/report.html"), type: "text/html; charset=utf-8" },
 	"/profiler/bundle.js": { file: publicFile("profiler/bundle.js"), type: "text/javascript; charset=utf-8" },
 	"/profiler/bundle.css": { file: publicFile("profiler/bundle.css"), type: "text/css; charset=utf-8" },
+	"/profiler/classic.html": { file: publicFile("profiler/classic.html"), type: "text/html; charset=utf-8" },
 };
 
 class HttpError extends Error {

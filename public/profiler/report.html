@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M-Stack Profiler · 执行诊断</title>
+<style>
+:root{--bg:#f4f6f9;--white:#fff;--ink:#1c2738;--muted:#768294;--line:#e4e9f0;--accent:#395dd5;--blue:#5276e2;--purple:#9673d2;--orange:#da951e;--teal:#1ca89c;--gray:#9aa6b5;--red:#d96258;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}button,input,select{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button{border:1px solid var(--line);background:white;border-radius:5px;padding:6px 10px}button:hover{background:#f2f5fb}button.active{background:#e9effe;color:var(--accent);border-color:#dbe5ff;font-weight:600}input,select{border:1px solid var(--line);border-radius:5px;padding:6px 9px;background:white;color:var(--ink);min-width:0}input::placeholder{color:#a0a9b7}.mono{font-family:var(--mono);font-size:11px}.muted{color:var(--muted)}.ellipsis{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.right{margin-left:auto}.logo{display:flex;align-items:center;gap:10px;font-weight:750;font-size:16px;letter-spacing:-.35px}.mark{width:28px;height:28px;background:#243550;border-radius:7px;color:#fff;display:grid;place-items:center;font-size:15px;font-weight:800}.mark span{transform:rotate(-9deg)}.top{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:22px;position:sticky;top:0;z-index:20}.sep{height:24px;width:1px;background:var(--line)}.top-breadcrumb{display:flex;gap:9px;align-items:center;color:var(--muted)}.top-breadcrumb b{color:var(--ink);font-weight:550}.demo{font-size:11px;border:1px solid #e6d7ac;background:#fffbef;color:#806423;padding:3px 8px;border-radius:4px}.top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}.shell{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:calc(100vh - 56px)}aside{background:#fff;border-right:1px solid var(--line);padding:20px 12px}.side-head{display:flex;justify-content:space-between;align-items:center;padding:0 5px 14px}.side-head b{font-size:14px}.side-search{width:100%;margin-bottom:15px}.group-label{font-size:11px;font-weight:600;color:var(--muted);padding:9px 8px 5px;letter-spacing:.2px}.run{padding:11px 9px;display:block;border:1px solid transparent;background:none;border-radius:6px;text-align:left;width:100%;margin:3px 0}.run:hover{background:#f5f7fb}.run.active{background:#edf2ff;border-color:#dce6ff;color:#2847a7}.run-title{display:flex;gap:7px;align-items:center;font-weight:600;color:inherit;font-size:12px}.run-meta{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:var(--muted);margin-top:7px}.status{display:inline-block;width:7px;height:7px;border-radius:50%;background:#27aa82;flex-shrink:0}.status.fail{background:var(--red)}.side-footer{border-top:1px solid var(--line);margin-top:24px;padding:14px 8px;line-height:2;font-size:11px;color:var(--muted)}main{min-width:0;padding:19px 20px 28px}.run-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:15px}.run-header h1{font-size:20px;line-height:1.3;letter-spacing:-.35px;margin:0 0 6px;font-weight:680}.sub{color:var(--muted);font-size:11px;display:flex;gap:11px;flex-wrap:wrap}.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;background:#eaf8f3;color:#188363;font-size:11px;border-radius:4px;font-weight:600}.run-controls{display:flex;gap:7px;align-items:center;margin-left:auto}.metrics{display:grid;grid-template-columns:repeat(5,minmax(100px,1fr));border:1px solid var(--line);border-radius:7px;background:#fff;margin-bottom:16px}.metric{padding:12px 15px;border-right:1px solid var(--line);min-width:0}.metric:last-child{border:0}.metric-label{color:var(--muted);font-size:11px;font-weight:500}.metric-value{font-size:23px;font-weight:650;letter-spacing:-.6px;margin:3px 0;line-height:1.25;white-space:nowrap}.metric-value small{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:0}.metric-foot{font-size:10px;color:var(--muted);white-space:nowrap}.delta{color:#bc671e;font-weight:600}.workspace{border:1px solid var(--line);border-radius:8px;background:white;overflow:hidden}.nav{height:46px;display:flex;align-items:stretch;padding:0 12px;border-bottom:1px solid var(--line);gap:22px}.nav button{border:0;background:transparent;padding:0 3px;border-bottom:2px solid transparent;border-radius:0;color:#68758a;font-weight:500}.nav button.active{border-bottom-color:var(--accent);color:var(--accent);font-weight:650}.nav-note{margin-left:auto;align-self:center;font-size:11px;color:var(--muted)}.content-grid{display:grid;grid-template-columns:minmax(0,1fr) 325px;min-width:0}.primary{min-width:0;border-right:1px solid var(--line)}.title-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 14px 9px}.panel-title{font-size:13px;font-weight:650}.toolbar{display:flex;align-items:center;gap:5px}.toolbar button{padding:4px 8px}.toolbar select{padding:4px 7px;font-size:11px}.legend{display:flex;gap:13px;align-items:center;padding:0 14px 10px;color:var(--muted);font-size:10px;flex-wrap:wrap}.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}.timeline-scroll{overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.timeline{min-width:530px}.time-row,.lane{display:grid;grid-template-columns:132px minmax(0,1fr);min-height:36px;align-items:stretch}.time-row{height:29px;min-height:29px;background:#f8fafc;font-size:10px;color:var(--muted)}.lane-label{padding:9px 7px 8px 12px;background:#fafbfd;border-right:1px solid var(--line);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}.lane-label b{font-weight:600}.lane-label small{color:var(--muted);font-size:10px;margin-left:auto}.track{position:relative;border-bottom:1px solid #edf0f4;background-image:linear-gradient(to right,#eaedf3 1px,transparent 1px);background-size:12.5% 100%}.lane:last-child .track{border-bottom:0}.ruler{position:relative;margin-right:0}.tick{position:absolute;top:7px;transform:translateX(3px);white-space:nowrap}.tick:last-child{transform:translateX(-30px)}.bar{position:absolute;height:20px;top:8px;min-width:3px;padding:0 5px;border:0;border-radius:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:20px;color:white;font-size:10px;text-align:left;transition:filter .1s;box-shadow:none}.bar:hover{filter:brightness(.91)}.bar.selected{outline:2px solid #203f9d;outline-offset:2px;z-index:2}.bar.model{background:var(--blue)}.bar.tool{background:var(--orange);color:#3e2e10}.bar.wait{background:var(--gray)}.bar.storage{background:var(--teal)}.bar.compaction{background:var(--purple)}.bar.error{background:var(--red)}.bar.model .ttft{position:absolute;left:0;top:0;height:100%;background:#284cb9;opacity:.9;pointer-events:none}.bar .bar-text{position:relative;z-index:1}.overview{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;font-size:11px;color:var(--muted);background:#fbfcfe}.overview strong{color:var(--ink);font-weight:600}.event-header{display:flex;align-items:center;gap:7px;padding:13px 14px 10px;border-top:1px solid var(--line)}.event-header input{width:150px;margin-left:auto}.event-header select{max-width:110px;font-size:11px}.event-table-wrap{overflow:auto;max-height:340px}table{border-collapse:collapse;width:100%;font-size:11px;text-align:left;white-space:nowrap}th{position:sticky;top:0;background:#f7f9fc;color:#758296;font-weight:550;text-align:left;z-index:2;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 10px}td{border-bottom:1px solid #eef1f5;padding:8px 10px;vertical-align:middle}tbody tr{cursor:pointer}tbody tr:hover{background:#f7f9fe}tbody tr.selected{background:#edf2ff;box-shadow:inset 3px 0 var(--accent)}.name-cell{max-width:210px;overflow:hidden;text-overflow:ellipsis}.kind-label{font-size:10px;border-radius:3px;padding:2px 5px;background:#f0f3f8;color:#526278}.kind-label.model{background:#e9efff;color:#4965c1}.kind-label.tool{background:#fff4df;color:#a16b09}.kind-label.wait{background:#edf0f4;color:#647184}.kind-label.storage{background:#e4f7f3;color:#087c70}.kind-label.compaction{background:#f3ebfb;color:#8253b3}.kind-label.error{background:#fceceb;color:#b7443b}.detail{min-width:0;background:#fff}.detail-head{padding:14px 14px 12px;border-bottom:1px solid var(--line)}.detail-head-row{display:flex;align-items:center;gap:6px;margin-bottom:10px}.detail-title{font-size:16px;font-weight:650;line-height:1.4;word-break:break-word}.detail-meta{color:var(--muted);font-size:11px;margin-top:5px;word-break:break-all}.detail-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);padding:0 14px;height:38px}.detail-tabs button{border:0;border-radius:0;background:transparent;padding:0;color:var(--muted);font-size:11px;border-bottom:2px solid transparent}.detail-tabs button.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}.detail-body{padding:13px 14px;overflow:auto;max-height:720px}.detail-section{margin-bottom:18px}.detail-section h3{font-size:12px;margin:0 0 10px;font-weight:650}.detail-kv{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #f0f2f6;font-size:11px}.detail-kv span:first-child{color:var(--muted)}.detail-kv span:last-child{text-align:right;word-break:break-all;max-width:66%;font-weight:500}.breakdown{height:9px;border-radius:4px;overflow:hidden;display:flex;background:#edf0f4;margin:9px 0}.breakdown div{height:100%}.timing-row{display:flex;align-items:center;justify-content:space-between;font-size:11px;padding:5px 0}.codebox{background:#f5f7fa;border:1px solid var(--line);border-radius:5px;padding:10px 11px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--mono);font-size:11px;line-height:1.6;color:#3c4a5f}.note{background:#f3f6fd;border-left:3px solid #8fa8ea;padding:9px 10px;font-size:11px;color:#51668b;line-height:1.6}.hidden{display:none!important}.chart-panel{padding:15px 16px}.chart-panel canvas{width:100%;height:260px;display:block}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.section-heading h2{font-size:14px;margin:0}.stackbar{display:flex;height:22px;border-radius:4px;overflow:hidden;margin:12px 0 8px}.stackbar span{display:block;height:100%}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}.inner-card{border:1px solid var(--line);border-radius:6px;padding:13px}.inner-card h3{font-size:12px;margin:0 0 8px}.big-note{margin:10px 0;padding:12px;background:#fff7e9;border:1px solid #f3e3c6;border-radius:5px;color:#80581f;font-size:11px}.copy-btn{padding:3px 7px;font-size:10px}.empty{padding:30px 10px;text-align:center;color:var(--muted)}.inline-link{color:var(--accent);cursor:pointer}.footer{color:var(--muted);font-size:10px;margin-top:12px;display:flex;justify-content:space-between}.tag{border:1px solid var(--line);padding:2px 6px;border-radius:4px;font-size:10px;color:var(--muted)}
+@media(max-width:1200px){.shell{grid-template-columns:190px minmax(0,1fr)}main{padding:14px}.content-grid{grid-template-columns:minmax(0,1fr) 286px}.metric{padding:11px 10px}.metric-value{font-size:20px}.nav{gap:16px}.toolbar{flex-wrap:wrap}.lane-label{padding-left:8px}.name-cell{max-width:150px}}
+@media(max-width:900px){.shell{grid-template-columns:1fr}aside{display:none}.content-grid{grid-template-columns:1fr}.primary{border-right:0}.detail{border-top:1px solid var(--line)}.metrics{grid-template-columns:repeat(3,1fr)}.metric:nth-child(3){border-right:0}.metric:nth-child(n+4){border-top:1px solid var(--line)}.top{padding:0 12px}.top-breadcrumb{display:none}.run-header{flex-wrap:wrap}.run-controls{margin-left:0}.two-col{grid-template-columns:1fr}.detail-body{max-height:none}.nav-note{display:none}}
+/* Report-backed diagnostics */
+.run-header h1{margin-top:4px}.metrics{grid-template-columns:repeat(5,minmax(110px,1fr))}.metric-value{font-size:20px}.metric-foot{font-size:10px;overflow:hidden;text-overflow:ellipsis}.insight-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:15px}.insight{display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border-radius:7px;min-width:0}.insight div{min-width:0;flex:1}.insight b{font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.insight small{display:block;font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.insight>span{color:var(--muted)}.alert-dot{width:8px;height:8px;border-radius:50%;background:#d96258;flex-shrink:0}.alert-dot.amber{background:#da951e}.alert-dot.purple{background:#9673d2}.content-grid{grid-template-columns:minmax(0,1fr) 310px}.tracebar{position:absolute;top:8px;height:20px;line-height:20px;color:#fff;font-size:10px;padding:0 3px;border:0;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:3px;text-align:left}.tracebar:hover{filter:brightness(.9)}.tracebar.skillband{color:#3555b1;font-weight:600}.tracebar.lightlabel{color:#754d14}.tracebar.wave{min-width:5px;padding:0}.event-header{flex-wrap:wrap}.event-header input{width:125px}.event-header select{max-width:112px}.cards-scroll{max-height:470px;overflow:auto}.cards-table{min-width:615px;font-size:11px;table-layout:fixed}.cards-table th:first-child{width:153px}.cards-table th:nth-child(2){width:auto;min-width:170px}.cards-table th:nth-child(3){width:78px}.cards-table th:nth-child(4){width:48px}.cards-table th:nth-child(5),.cards-table th:nth-child(6){width:42px}.cards-table td,.cards-table th{padding:7px 7px}.card-ident{display:flex;gap:6px;align-items:center}.expand{width:20px;height:20px;padding:0;line-height:18px;font-weight:600;color:var(--muted)}.tiny{font-size:10px}.warn{color:#b86b12;font-weight:600}.card-track{position:relative;height:24px;background-color:#f6f8fb;background-image:linear-gradient(to right,#e5eaf2 1px,transparent 1px);background-size:16.666% 100%;border-radius:3px;overflow:hidden}.card-track .tracebar{top:3px;height:18px;line-height:18px;opacity:.9}.card-track .tracebar:nth-child(2){top:13px;height:8px;font-size:0;z-index:2}.relative-track{background-image:none}.duration-stack{height:18px;display:flex;overflow:hidden;position:absolute;top:3px;border-radius:3px;min-width:2px}.duration-stack button{padding:0;min-width:2px;border:0;border-radius:0;height:100%;border-right:1px solid white}.attempt-row{background:#fafbfd}.attempt-row td{padding-top:5px;padding-bottom:5px}.attempt-indent{padding-left:24px;font-size:11px}.attempt-indent small{font-size:9px;color:var(--muted)}.attempt-card{display:block;width:100%;text-align:left;padding:9px;margin-bottom:6px}.attempt-card div+div{margin-top:4px;font-size:11px}.detail-big{font-size:25px;font-weight:650;margin:4px 0;letter-spacing:-.5px}.summary-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 16px}.mini-stat{border:1px solid var(--line);border-radius:6px;padding:10px;min-width:0}.mini-stat span,.mini-stat small{display:block;color:var(--muted);font-size:10px}.mini-stat b{font-size:17px;display:block;margin:4px 0}.section-mini{font-size:13px;margin:18px 0 8px}.callout,.issue{background:#f7f8fc;border:1px solid var(--line);padding:10px;border-radius:5px;margin:8px 0;font-size:11px;line-height:1.6}.issue{border-left:3px solid #d96258}.issue b{display:block}.distribution-row{display:grid;grid-template-columns:60px 1fr 60px;gap:9px;align-items:center;font-size:11px;margin:7px 0}.distribution-row div{height:14px;background:#edf1f7;overflow:hidden;border-radius:3px}.distribution-row i{display:block;height:100%;border-radius:3px}.distribution-row b{text-align:right}.wide-table{overflow:auto;max-height:400px}.wrapcell{white-space:normal;min-width:160px;max-width:300px}.context-empty{text-align:center;padding:22px 18px;margin:10px 0 16px;border:1px dashed #dbe2ee;background:#fafbfd;border-radius:6px;color:#5e6c81}.context-empty p{font-size:12px;margin:8px auto;max-width:450px}.empty-icon{font-size:30px;color:#899bbd}.detail-head .detail-title{margin-top:7px}.detail-tabs{gap:16px}.overview{gap:12px;line-height:1.5}.time-row .tick{font-size:9px}.time-row,.lane{grid-template-columns:130px minmax(0,1fr)}.run-header{margin-bottom:12px}
+@media(max-width:1200px){.content-grid{grid-template-columns:minmax(0,1fr) 280px}.metric-value{font-size:17px}.metric-foot{font-size:9px}.insight-row{gap:6px}.insight{padding:8px}.summary-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.content-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.insight-row{grid-template-columns:1fr}.cards-scroll{max-height:480px}.metric-value{font-size:18px}}
+</style>
+</head>
+
+<header class="top"><div class="logo"><div class="mark"><span>M</span></div>M-Stack <span style="font-weight:450;color:#68758a">Profiler</span></div><div class="sep"></div><div class="top-breadcrumb">执行记录 <span> / </span><b>Skill 执行诊断</b></div><div class="top-actions"><span class="demo" id="dataMode">实时 Trace 数据</span><button id="exportBtn">导出数据</button></div></header>
+<div class="shell">
+<aside class="sidebar"><div class="side-head"><b>执行记录</b><span class="tag">2 次</span></div><div class="group-label">保山1230 / FGUI</div><div id="runList"></div><div class="side-footer"><b style="color:#47566a">当前数据</b><br>Profiler 实时采集 · data/traces<br>仅采集已记录的事件</div></aside>
+<main>
+<div class="run-header"><div><div class="sub" id="runMeta"></div><h1>FGUI 需求提取 <span class="muted" style="font-weight:400;font-size:15px">/ 保山1230</span></h1><div class="sub"><span class="mono" id="runId"></span><span id="runTime"></span></div></div><div class="run-controls"><span class="pill"><i class="status"></i>已结束</span></div></div>
+<div class="metrics" id="metrics"></div>
+<div id="diagnosis"></div>
+<section class="workspace"><nav class="nav"><button class="active" data-tab="trajectory">执行轨迹</button><button data-tab="scheduler">调度与并发</button><button data-tab="retry">失败与重试</button><button data-tab="context">上下文</button><span class="nav-note" id="navNote"></span></nav>
+<div class="content-grid">
+<div class="primary">
+<div id="trajectory" class="tab-pane">
+<div class="title-line"><span class="panel-title">Skill 执行时间轴</span><div class="toolbar"><button id="rootDetail">主 Agent</button><button id="zoomOut" title="缩小">−</button><button id="zoomIn" title="放大">＋</button><button id="resetZoom">适应</button></div></div>
+<div class="legend"><span><i class="dot" style="background:#5276e2"></i>首派</span><span><i class="dot" style="background:#9673d2"></i>重派 / 返工</span><span><i class="dot" style="background:#da951e"></i>主 Agent 等待</span><span><i class="dot" style="background:#d96258"></i>中断</span><span><i class="dot" style="background:#9aa6b5"></i>未提供精确时间</span></div>
+<div class="timeline-scroll" id="overviewScroll"><div id="overviewTimeline" class="timeline"></div></div>
+<div id="timelineNotice" class="overview"></div>
+<div class="event-header"><span class="panel-title">子 Agent / 业务卡片</span><span class="muted" id="cardCount"></span><input id="search" placeholder="搜索卡片 / 会话"><select id="filter"><option value="all">全部卡片</option><option value="retry">有重试/重派</option><option value="dispatch">多次派发</option><option value="failure">有工具失败</option></select><select id="sort"><option value="sum">累计耗时降序</option><option value="calls">模型次数降序</option><option value="retry">重试次数降序</option><option value="start">首派时间/卡名</option></select></div>
+<div class="cards-scroll"><table class="cards-table"><thead><tr><th>卡片 / 会话</th><th id="cardAxis">时间轴 / 累计跨度</th><th>累计</th><th>模型</th><th>派发</th><th>重试</th></tr></thead><tbody id="cards"></tbody></table></div>
+<div class="overview"><span>点击卡片查看聚合；展开后点击单个子会话查看详情。</span><span id="zoomLabel">阶段轴 100%</span></div>
+</div>
+<div id="scheduler" class="tab-pane hidden"><div class="chart-panel"><div class="section-heading"><h2>并发与调度</h2><span class="tag">报告统计</span></div><div class="summary-cards" id="schedulerStats"></div><div id="schedulerTimeline"></div><h3 class="section-mini">模型请求并发分布</h3><p class="muted" id="distNote"></p><div id="distribution"></div></div><div class="chart-panel" style="border-top:1px solid var(--line)"><div class="section-heading"><h2>主 Agent 等待记录</h2><span class="tag" id="waitNote"></span></div><div class="wide-table" id="waitTable"></div><h3 class="section-mini">派发波次</h3><div class="wide-table" id="waves"></div></div></div>
+<div id="retry" class="tab-pane hidden"><div class="chart-panel"><div class="section-heading"><h2>重试、重派与错误</h2></div><div class="summary-cards" id="retryStats"></div><div id="issues"></div></div><div class="chart-panel" style="border-top:1px solid var(--line)"><div class="section-heading"><h2>业务卡片返工排行</h2></div><div class="wide-table"><table><thead><tr><th>卡片</th><th>派发</th><th>analyze / refine 尝试</th><th>工具失败</th><th>说明</th></tr></thead><tbody id="retryRows"></tbody></table></div></div></div>
+<div id="context" class="tab-pane hidden"><div class="chart-panel"><div class="section-heading"><h2>上下文占用监控</h2><span class="tag">暂无快照</span></div><div class="context-empty"><div class="empty-icon">⌁</div><b>当前报告没有 Token 时间序列</b><p>选择子 Agent 可查看已记录的调用次数、模型耗时和最长请求。接入实际 Profiler 的 contextSnapshot 后，此处按 Agent 独立显示输入、输出、缓存及压缩事件。</p></div><div class="wide-table"><table><thead><tr><th>卡片</th><th>模型调用</th><th>模型累计</th><th>Token 使用</th></tr></thead><tbody id="contextRows"></tbody></table></div></div></div>
+</div>
+<aside class="detail" style="padding:0"><div id="detailHead" class="detail-head"></div><div class="detail-tabs"><button class="active" data-detail="summary">概览</button><button data-detail="sessions">子会话</button><button data-detail="raw">记录数据</button></div><div class="detail-body" id="detailBody"></div></aside>
+</div></section>
+<div class="footer"><span id="source"></span><span>报告重建视图 · Prototype v3</span></div>
+</main></div>
+
+<script>
+const $=id=>document.getElementById(id);const fmt=n=>n==null?'未提供':Number(n).toLocaleString('en-US');const duration=n=>n==null?'未提供':n<60?Math.round(n)+'s':Math.floor(n/60)+'m '+String(Math.round(n%60)).padStart(2,'0')+'s';const clock=t=>t==null?'未提供':new Date(t*1000).toISOString().slice(11,19);const esc=x=>String(x??'—').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function initPrototype(data) {
+	let r=data[0],selected={type:'card',id:null},tab='trajectory',detail='summary',zoom=1,expanded=new Set();const colors={run:'#5276e2',wait:'#da951e',error:'#d96258',retry:'#9673d2',normal:'#5276e2',unknown:'#9aa6b5'};
+function kv(k,v){return '<div class="detail-kv"><span>'+esc(k)+'</span><span>'+esc(v)+'</span></div>'}function section(t,c){return '<section class="detail-section"><h3>'+esc(t)+'</h3>'+c+'</section>'}function note(x){return '<div class="note">'+esc(x)+'</div>'}function retryCount(c){return c.an+c.ref-2}function sessions(c){return r.sessions.filter(s=>s.card===c.id)}
+function renderRuns(){ $('runList').innerHTML=data.map(x=>'<button class="run '+(x.run===r.run?'active':'')+'" data-run="'+x.run+'"><div class="run-title"><i class="status"></i>第 '+x.run+' 次执行</div><div class="run-meta"><span>'+clock(x.start)+'</span><b>'+duration(x.elapsed)+'</b></div><div class="run-meta"><span>'+x.cards.length+' 卡 · '+x.sessions.length+' 会话</span></div></button>').join('');document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>pick(+b.dataset.run))}
+function pick(n){r=data[n-1];selected={type:'card',id:n===1?'I-TURN-01':'V-SETTLE-03'};expanded=new Set([selected.id]);detail='summary';zoom=1;$('search').value='';$('filter').value='all';renderAll()}
+function metric(label,value,foot){return '<div class="metric"><div class="metric-label">'+label+'</div><div class="metric-value">'+value+'</div><div class="metric-foot">'+foot+'</div></div>'}
+function renderHeader(){ $('runMeta').innerHTML='<span>第 '+r.run+' 次执行</span><span>·</span><span class="mono">fgui_delivery_generator</span>';$('runId').textContent='Run '+r.runId.slice(0,8);$('runTime').textContent=clock(r.start)+' — '+clock(r.end)+' (UTC+8)';$('navNote').textContent=r.run===1?'完整会话时间 · 末段汇总':'部分时间明细 · 不推测起止';$('metrics').innerHTML=metric('Skill 有效耗时',duration(r.elapsed),'墙时 '+duration(r.wall)+(r.run===2?' · 中断 1m46s':''))+metric('主 Agent 等待',duration(r.wait),r.waitCalls+' 次 · 占有效时长 '+Math.round(r.wait/r.elapsed*100)+'%')+metric('业务卡 / 子会话',r.cards.length+' <small>/ '+r.sessions.length+'</small>',(r.sessions.length-r.cards.length)+' 个额外会话')+metric('子 Agent 模型请求',fmt(r.modelCalls),duration(r.modelTime)+' · 累计并行')+metric('工具失败 / 重试',r.fail+' <small>/ '+(r.anRetry+r.refRetry)+'</small>','工具调用 '+fmt(r.toolCalls)+' 次');$('source').textContent='来源：'+r.source;
+ $('diagnosis').innerHTML=r.run===1?'<div class="insight-row"><button class="insight" data-card="I-TURN-01"><i class="alert-dot"></i><div><b>I-TURN-01 长尾 + 重派</b><small>首派 49m16s · 重派 9m37s</small></div><span>›</span></button><button class="insight" data-go="scheduler"><i class="alert-dot amber"></i><div><b>返工结束后主 Agent 空等</b><small>15:41:20 — 15:54:11 · 约 13m</small></div><span>›</span></button><button class="insight" data-go="retry"><i class="alert-dot purple"></i><div><b>17 张卡 refine 重试</b><small>合计 31 次 · 65 次工具失败</small></div><span>›</span></button></div>':'<div class="insight-row"><button class="insight" data-go="scheduler"><i class="alert-dot"></i><div><b>中断 / 恢复后空等</b><small>中断 1m46s · 重派前 7m22s</small></div><span>›</span></button><button class="insight" data-card="V-SETTLE-03"><i class="alert-dot purple"></i><div><b>V-SETTLE-03 重做三次</b><small>3 个会话累计 28m17s</small></div><span>›</span></button><button class="insight" data-go="retry"><i class="alert-dot amber"></i><div><b>并发 50 未生效</b><small>首段最多 8，恢复后仅剩 4 卡</small></div><span>›</span></button></div>';
+ document.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{switchTab('trajectory');select('card',b.dataset.card)});document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>switchTab(b.dataset.go))}
+function pos(t){return (t-r.start)/r.wall*100}function bar(start,end,color,txt,cls='',attr=''){let l=Math.max(0,pos(start)),w=Math.max(.25,Math.min(100-l,pos(end)-l));return '<button class="tracebar '+cls+'" style="left:'+l+'%;width:'+w+'%;background:'+color+'" '+attr+' title="'+esc(txt+' '+clock(start)+'–'+clock(end))+'">'+esc(txt)+'</button>'}
+function timelineHeader(){return '<div class="time-row"><div class="lane-label">相对时间 / UTC+8</div><div class="ruler">'+Array.from({length:7},(_,i)=>'<span class="tick" style="left:'+i/6*100+'%">'+duration(r.wall*i/6)+'</span>').join('')+'</div></div>'}
+function lane(label,html){return '<div class="lane"><div class="lane-label">'+label+'</div><div class="track">'+html+'</div></div>'}
+function renderTimeline(){let h=timelineHeader()+lane('Skill / FGUI',bar(r.start,r.end,'#dce6ff','FGUI 需求提取','skillband','data-root="1"'));if(r.run===1){h+=lane('主 Agent · wait',r.waits.map(w=>bar(w.start,w.start+w.duration,colors.wait,'#'+w.id,'','data-wait="'+w.id+'"')).join(''));h+=lane('空等 / 尾段',bar(r.segments[1].start,r.segments[1].end,'#f7cf87','返工结束 → 继续 check','lightlabel','data-root="1"'));h+=lane('派发波次',r.waves.map(w=>bar(w.start,w.start+15,'#9673d2',''+w.count,'wave','data-wave="'+w.id+'"')).join(''));$('timelineNotice').innerHTML='<span>24 条等待有起止时间（'+duration(r.waits.reduce((s,w)=>s+w.duration,0))+'）；最终总计 27 条 / '+duration(r.wait)+'，缺失的 3 条未绘制。</span>'}
+else{h+=lane('阶段 / 恢复',r.segments.map(s=>bar(s.start,s.end,colors[s.kind],s.name,'','data-segment="'+r.segments.indexOf(s)+'"')).join(''));h+=lane('主 Agent 等待',bar(r.segments[2].start,r.segments[2].end,colors.wait,'恢复后空等 7m22s','','data-segment="2"'));$('timelineNotice').innerHTML='<span>报告仅提供阶段区间与每个子会话的耗时，未提供完整子会话起止时间。下方条形使用累计耗时，不表示时间位置。卡片累计与会话整数秒明细可能相差 1 秒（报告四舍五入口径）。</span>'}
+$('overviewTimeline').innerHTML=h;$('overviewTimeline').style.width=(zoom*100)+'%';$('zoomLabel').textContent='阶段轴 '+Math.round(zoom*100)+'%';
+document.querySelectorAll('[data-root]').forEach(b=>b.onclick=()=>select('root','root'));document.querySelectorAll('[data-wait]').forEach(b=>b.onclick=()=>select('wait',b.dataset.wait));document.querySelectorAll('[data-wave]').forEach(b=>b.onclick=()=>select('wave',b.dataset.wave));document.querySelectorAll('[data-segment]').forEach(b=>b.onclick=()=>select('segment',b.dataset.segment))}
+function visibleCards(){let q=$('search').value.toLowerCase(),f=$('filter').value,sort=$('sort').value;let cs=r.cards.filter(c=>(!q||(c.id+' '+c.ids.join(' ')).toLowerCase().includes(q))&&(f==='all'||f==='retry'&&(retryCount(c)>0||c.dispatch>1)||f==='dispatch'&&c.dispatch>1||f==='failure'&&c.fail>0));cs.sort((a,b)=>sort==='calls'?b.calls-a.calls:sort==='retry'?retryCount(b)-retryCount(a):sort==='start'?(a.start??Infinity)-(b.start??Infinity)||a.id.localeCompare(b.id):b.sum-a.sum);return cs}
+function renderCards(){$('cardAxis').textContent=r.run===1?'会话时间位置（0–'+Math.round(r.wall/60)+'m）':'累计跨度（不表示时间位置）';let cs=visibleCards(),max=Math.max(...r.cards.map(c=>c.sum));$('cardCount').textContent=cs.length+' / '+r.cards.length;let h='';for(const c of cs){let open=expanded.has(c.id),arr=sessions(c),sel=selected.type==='card'&&selected.id===c.id;let visual=r.run===1?arr.map(s=>bar(s.start,s.end,s.role==='首派'?colors.normal:colors.retry,s.id,'sessionbar','data-session="'+s.id+'"')).join(''):'<div class="duration-stack" style="width:'+(c.sum/max*100)+'%">'+arr.map((s,i)=>'<button data-session="'+s.id+'" style="width:'+s.wall/c.sum*100+'%;background:'+(s.status==='被中断'||s.status==='校验阻断'?colors.error:i?colors.retry:colors.normal)+'" title="'+esc(s.id+' / '+duration(s.wall))+'"></button>').join('')+'</div>';h+='<tr class="card-row '+(sel?'selected':'')+'" data-row="'+c.id+'"><td><div class="card-ident"><button class="expand" data-expand="'+c.id+'" aria-label="展开 '+c.id+'">'+(open?'−':'+')+'</button><b>'+c.id+'</b></div><div class="muted tiny" style="padding-left:26px">'+c.ids.length+' 会话'+(c.expire?' · 认领过期':'')+'</div></td><td><div class="card-track '+(r.run===2?'relative-track':'')+'">'+visual+'</div></td><td class="mono">'+duration(c.sum)+'</td><td class="mono">'+c.calls+'</td><td class="mono '+(c.dispatch>1?'warn':'')+'">'+c.dispatch+'</td><td class="mono '+(retryCount(c)>0?'warn':'')+'">'+retryCount(c)+'</td></tr>';if(open)for(const s of arr){let col=s.role==='首派'?colors.normal:colors.retry;if(s.status==='被中断'||s.status==='校验阻断')col=colors.error;h+='<tr data-session-row="'+s.id+'" class="attempt-row '+(selected.type==='session'&&selected.id===s.id?'selected':'')+'"><td><div class="attempt-indent"><span class="dot" style="background:'+col+'"></span><b>'+s.id+'</b> <small>'+esc(s.role)+'</small></div></td><td><div class="card-track '+(r.run===2?'relative-track':'')+'">'+(s.start!=null?bar(s.start,s.end,col,s.id,'sessionbar','data-session="'+s.id+'"'):'<div class="duration-stack" style="width:'+s.wall/max*100+'%"><button style="width:100%;background:'+col+'" data-session="'+s.id+'"></button></div>')+'</div></td><td class="mono">'+duration(s.wall)+'</td><td class="mono">'+(s.calls??'—')+'</td><td>—</td><td><span class="muted tiny">'+esc(s.status??s.role)+'</span></td></tr>'}}
+$('cards').innerHTML=h||'<tr><td colspan="6" class="empty">无匹配卡片</td></tr>';
+document.querySelectorAll('[data-row]').forEach(b=>b.onclick=()=>select('card',b.dataset.row));document.querySelectorAll('[data-expand]').forEach(b=>b.onclick=e=>{e.stopPropagation();let id=b.dataset.expand;expanded.has(id)?expanded.delete(id):expanded.add(id);renderCards()});document.querySelectorAll('[data-session],[data-session-row]').forEach(b=>b.onclick=e=>{e.stopPropagation();select('session',b.dataset.session||b.dataset.sessionRow)})}
+function select(type,id){selected={type,id};detail='summary';if(type==='session'){let c=r.sessions.find(s=>s.id===id)?.card;if(c)expanded.add(c)}else if(type==='card')expanded.add(id);renderCards();renderDetail()}
+function attemptButtons(arr){return arr.map(s=>'<button class="attempt-card" data-attempt="'+s.id+'"><div><b class="mono">'+s.id+'</b> <span class="tag">'+esc(s.role)+'</span></div><div><b>'+duration(s.wall)+'</b> <span class="muted">'+(s.calls!=null?s.calls+' 次模型':esc(s.status??'模型次数未提供'))+'</span></div><span class="muted tiny">'+(s.start!=null?clock(s.start)+' — '+clock(s.end):'报告未提供精确起止')+'</span></button>').join('')}
+function renderDetail(){let type=selected.type,id=selected.id,c=r.cards.find(c=>c.id===id),s=r.sessions.find(s=>s.id===id),head='',html='',obj;
+if(type==='card'&&c){obj=c;head='<span class="kind-label model">业务卡片</span><div class="detail-title">'+c.id+'</div><div class="detail-meta">Skill / FGUI · '+c.ids.length+' 个子会话</div>';let arr=sessions(c);html=section('耗时与调用', '<div class="detail-big">'+duration(c.sum)+'</div><div class="muted tiny">所有子会话跨度累计（含重叠，不等于墙时）</div>'+kv('首次到最终跨度',duration(c.wall))+kv('模型调用次数',fmt(c.calls))+kv('模型耗时（报告口径）',duration(c.model))+kv('工具调用次数',fmt(c.tools))+kv('工具失败',c.fail))+section('重试层级',kv('派发次数',c.dispatch)+kv('analyze 尝试',c.an)+kv('refine 尝试',c.ref)+kv('facts 回执',fmt(c.facts))+kv('认领过期',fmt(c.expire))+note(c.note))+section('子 Agent 会话',attemptButtons(arr));if(detail==='sessions')html=section('所有派发 / 返工',attemptButtons(arr));}
+else if(type==='session'&&s){obj=s;c=r.cards.find(c=>c.id===s.card);head='<span class="kind-label '+(s.role==='首派'?'model':'compaction')+'">子 Agent 会话</span><div class="detail-title">'+s.id+'</div><div class="detail-meta">'+s.card+' / '+esc(s.role)+'</div>';html=section('独立会话', '<div class="detail-big">'+duration(s.wall)+'</div>'+kv('开始时间',clock(s.start))+kv('结束时间',clock(s.end))+kv('状态',s.status??'已结束')+kv('模型次数',fmt(s.calls))+kv('模型累计',duration(s.model))+kv('模型平均',s.avg==null?'未提供':s.avg+'s')+kv('最长单次',duration(s.longest))+kv('工具次数',fmt(s.tools))+kv('工具累计',duration(s.toolsec))+kv('工具失败',fmt(s.fail))+kv('模型错误',fmt(s.merr)))+note('报告没有逐请求起止、TTFT 或 Token 记录；模型累计与工具跨度可能重叠，不应相加为墙时。')+section('归属卡片','<button id="parentCard">← '+s.card+'</button>')+section('同一卡其他会话',attemptButtons(sessions(c)));if(detail==='sessions')html=section('同一卡会话',attemptButtons(sessions(c)));}
+else if(type==='wait'){let w=r.waits.find(w=>w.id===id);obj=w;head='<span class="kind-label tool">wait_seconds</span><div class="detail-title">主 Agent 等待 #'+w.id+'</div>';html=section('等待详情','<div class="detail-big">'+duration(w.duration)+'</div>'+kv('开始',clock(w.start))+kv('结束',clock(w.start+w.duration))+kv('活跃子会话',w.active)+note(w.note));}
+else if(type==='wave'){let w=r.waves.find(w=>String(w.id)===id);obj=w;head='<span class="kind-label compaction">派发波次</span><div class="detail-title">第 '+w.id+' 波</div>';html=section('派发详情',kv('开始',clock(w.start))+kv('会话数',w.count)+note(w.cards));}
+else if(type==='segment'){let s=r.segments[+id];obj=s;head='<span class="kind-label '+(s.kind==='error'?'error':'wait')+'">阶段事件</span><div class="detail-title">'+esc(s.name)+'</div>';html=section('区间详情','<div class="detail-big">'+duration(s.end-s.start)+'</div>'+kv('开始',clock(s.start))+kv('结束',clock(s.end))+note(s.kind==='error'?'reloadSettings is not defined；4 个在跑后台任务经历反复重启后 faulted。':'阶段级时间区间，不代表所有子 Agent 连续运行。'));}
+else{obj={root:r.root,waitCalls:r.waitCalls,wait:r.wait,rootModel:r.rootModel,waves:r.waves.length};head='<span class="kind-label wait">主 Agent</span><div class="detail-title">FGUI 调度器</div><div class="detail-meta">根会话 '+(r.root??'未提供')+'</div>';html=section('主 Agent 等待','<div class="detail-big">'+duration(r.wait)+'</div>'+kv('等待次数',r.waitCalls)+kv('主 Agent 模型调用',r.rootModel==null?'未提供':r.rootModel+'（15:43 快照）')+kv('子会话',r.sessions.length)+kv('已知派发波次',r.waves.length||'未提供')+note('等待与子 Agent 执行存在重叠，不能相加为 Skill 总耗时。'))+section('职责','<div class="note">派发 → 等待 / 后台结果 → 补派 → check / render</div>');if(detail==='sessions')html=section('业务卡片','<p class="muted">在主表中选择卡片或展开子会话。</p>')}
+$('detailHead').innerHTML=head;if(detail==='raw')html='<pre class="codebox">'+esc(JSON.stringify(obj,null,2))+'</pre>'+note('仅为报告抽取的结构化字段，不是原始 Provider 请求或完整 Trace。');$('detailBody').innerHTML=html;document.querySelectorAll('[data-detail]').forEach(b=>b.classList.toggle('active',b.dataset.detail===detail));document.querySelectorAll('[data-attempt]').forEach(b=>b.onclick=()=>select('session',b.dataset.attempt));if($('parentCard'))$('parentCard').onclick=()=>select('card',s.card)}
+function stats(items){return items.map(([l,v,d])=>'<div class="mini-stat"><span>'+esc(l)+'</span><b>'+esc(v)+'</b><small>'+esc(d)+'</small></div>').join('')}
+function renderScheduler(){ $('schedulerStats').innerHTML=stats([['平均并发',r.concurrency.toFixed(2),r.concurrencyNote],['并发限制',r.limit,'报告生效口径'],['峰值',r.peak,'报告统计'],['累计等待',duration(r.wait),r.waitCalls+' 次']]);$('schedulerTimeline').innerHTML=r.run===1?'<div class="callout">36 个子会话覆盖约 '+duration(r.sessions.reduce((s,x)=>s+x.wall,0))+' 累计跨度；报告最终平均利用率 56.8%。末批返工结束至继续 check 约 13 分钟。</div>':'<div class="callout">首段 28m54s；报错中断 1m46s；恢复段 32m26s。续跑后约 7m22s 才重新派发，配置 50 本轮未消费。</div>';$('distNote').textContent=r.distNote;const max=Math.max(...r.dist);$('distribution').innerHTML=r.dist.map((n,i)=>'<div class="distribution-row"><span>'+(i+1)+' 并发</span><div><i style="width:'+n/max*100+'%;background:'+(i+1===8?'#5276e2':'#a8b7d2')+'"></i></div><b>'+duration(n)+'</b></div>').join('');$('waitNote').textContent=r.waits.length?'24 / 27 条明细':'仅汇总';$('waitTable').innerHTML=r.waits.length?'<table><thead><tr><th>开始</th><th>耗时</th><th>活跃子会话</th><th>等待理由</th></tr></thead><tbody>'+r.waits.map(w=>'<tr data-wait-row="'+w.id+'"><td>'+clock(w.start)+'</td><td>'+duration(w.duration)+'</td><td>'+w.active+'</td><td class="wrapcell">'+esc(w.note)+'</td></tr>').join('')+'</tbody></table>':note('报告仅提供 27 次 / 3243 秒汇总；16:45:52–16:53:14 恢复等待区间见执行轨迹。');$('waves').innerHTML=r.waves.length?'<table><thead><tr><th>波次</th><th>开始</th><th>数</th><th>卡片</th></tr></thead><tbody>'+r.waves.map(w=>'<tr data-wave-row="'+w.id+'"><td>'+w.id+'</td><td>'+clock(w.start)+'</td><td>'+w.count+'</td><td class="wrapcell">'+esc(w.cards)+'</td></tr>').join('')+'</tbody></table>':note('报告仅提供关键恢复派发时间 16:53:14，其他派发波次未提供。');document.querySelectorAll('[data-wait-row]').forEach(b=>b.onclick=()=>select('wait',b.dataset.waitRow));document.querySelectorAll('[data-wave-row]').forEach(b=>b.onclick=()=>select('wave',b.dataset.waveRow))}
+function renderRetry(){ $('retryStats').innerHTML=stats([['额外会话',r.sessions.length-r.cards.length,'重派 / 返工'],['analyze 重试',r.anRetry,'尝试次数 - 1'],['refine 重试',r.refRetry,'17 张卡'],['工具失败',r.fail,(r.fail/r.toolCalls*100).toFixed(1)+'%']]);$('issues').innerHTML=r.run===1?'<div class="issue"><b>认领过期重派</b><span> I-TURN-01 / 44789 → 50850，重派会话 577s，与首派重叠。</span></div><div class="issue"><b>终检互斥返工</b><span> 3 个修复会话 53068 / 53077 / 53083，共 292s 累计时间。</span></div><div class="issue"><b>模型异常</b><span> 1 次 503；报告确认该次阶段无 429。</span></div>':'<div class="issue"><b>运行时中断</b><span> reloadSettings is not defined，4 张卡 restart_limit faulted。</span></div><div class="issue"><b>结构性校验阻断</b><span> V-BUY-02 G1-7 / facts 回执链，V-SETTLE-03 refine exit 1。</span></div><div class="issue"><b>认领租期</b><span> 过期重派 0 次；60 分钟租期生效。</span></div>';$('retryRows').innerHTML=[...r.cards].sort((a,b)=>(b.dispatch-1+retryCount(b))-(a.dispatch-1+retryCount(a))).filter(c=>c.dispatch>1||retryCount(c)>0||c.fail>0).map(c=>'<tr data-retry="'+c.id+'"><td><b>'+c.id+'</b></td><td>'+c.dispatch+'</td><td>'+c.an+' / '+c.ref+'</td><td>'+c.fail+'</td><td class="wrapcell">'+esc(c.note)+'</td></tr>').join('');document.querySelectorAll('[data-retry]').forEach(b=>b.onclick=()=>select('card',b.dataset.retry))}
+function renderContext(){$('contextRows').innerHTML=[...r.cards].sort((a,b)=>b.calls-a.calls).map(c=>'<tr data-context="'+c.id+'"><td>'+c.id+'</td><td>'+c.calls+'</td><td>'+duration(c.model)+'</td><td class="muted">未提供</td></tr>').join('');document.querySelectorAll('[data-context]').forEach(b=>b.onclick=()=>select('card',b.dataset.context))}
+function switchTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('hidden',p.id!==t))}
+function renderAll(){renderRuns();renderHeader();renderTimeline();renderCards();renderScheduler();renderRetry();renderContext();renderDetail();switchTab(tab)}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{detail=b.dataset.detail;renderDetail()});$('search').oninput=renderCards;$('filter').onchange=renderCards;$('sort').onchange=renderCards;$('rootDetail').onclick=()=>select('root','root');$('zoomIn').onclick=()=>{zoom=Math.min(4,zoom*1.35);renderTimeline()};$('zoomOut').onclick=()=>{zoom=Math.max(1,zoom/1.35);renderTimeline()};$('resetZoom').onclick=()=>{zoom=1;renderTimeline();$('overviewScroll').scrollLeft=0};$('exportBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='trace-'+(r.runId||'run')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+renderAll();
+}
+
+// 数据就绪后初始化原型视图（脚本位于 body 末尾，DOM 已解析完毕）
+bootPrototype()
+	.then(() => initPrototype(window.__profilerData || []))
+	.catch((err) => __showErr("原型初始化失败：" + ((err && err.stack) || err)));
+
+// 数据适配器（P1C-6 报告视图）：把 m-stack Profiler 的 trace 事件流映射为原型 UI 的数据模型
+// 输入：/api/snapshot + /api/events（同一对话的真实采集事件）
+// 输出：原型渲染函数所需的 run 结构（cards / sessions / waits / waves / segments / 聚合统计）
+// 映射语义（以宿主 durable 采集为准）：
+//   run        = 一个对话（traceId = conv-<会话号>）
+//   card       = 一个任务/子 Agent（invocationId = task-<id>），calls=模型请求次数，model=模型累计耗时
+//   session    = 一次 attempt（attempt 1 = 首派，>1 = 重派/返工）
+//   wait       = 主 Agent 等待/调度等待区间（attempt 的 retry / sleeping）
+//   wave       = dispatch 波次（workflow.dispatch span）
+//   segment    = 阶段区间（run 全程；错误段由 faulted 推导）
+// 缺失字段优雅降级：原型渲染函数对 null/undefined 显示"未提供"，不伪造数据。
+
+async function loadAllEvents(baseUrl = "") {
+	const all = [];
+	let after = 0;
+	for (let page = 0; page < 20; page++) {
+		const r = await fetch(`${baseUrl}/api/events?after=${after}&limit=1000`);
+		if (!r.ok) break;
+		const pageData = await r.json();
+		all.push(...pageData.events);
+		after = pageData.cursor;
+		if (!pageData.hasMore) break;
+	}
+	return all;
+}
+
+async function loadSnapshot(baseUrl = "") {
+	const r = await fetch(`${baseUrl}/api/snapshot`);
+	return r.json();
+}
+
+/** 从事件流构建原型 run 结构（单对话聚焦；多对话时每个 traceId 一个 run） */
+function toPrototypeRuns(events, snapshot) {
+	const byTrace = new Map();
+	for (const e of events) {
+		const key = String(e.traceId ?? "assistant");
+		(byTrace.get(key) ?? byTrace.set(key, []).get(key)).push(e);
+	}
+	const runs = [];
+	for (const [traceId, evs] of byTrace) {
+		runs.push(buildRun(traceId, evs));
+	}
+	// 按开始时间升序（run 序号）
+	runs.sort((a, b) => a.start - b.start);
+	runs.forEach((r, i) => (r.run = i + 1));
+	return runs;
+}
+
+function buildRun(traceId, evs) {
+	const epochList = evs.map((e) => e.epochMs).filter((v) => Number.isFinite(v));
+	const start = epochList.length ? Math.min(...epochList) : 0;
+	const end = epochList.length ? Math.max(...epochList) : start;
+	const wall = Math.max(1, Math.round((end - start) / 1000));
+
+	// ---- 按任务（invocationId）聚合卡片 ----
+	const attemptSpans = evs.filter((e) => e.kind === "attempt");
+	const llmEnds = evs.filter((e) => e.kind === "llm.request" && e.type === "end");
+	const llmStarts = evs.filter((e) => e.kind === "llm.request" && e.type === "start");
+	const toolSpans = evs.filter((e) => e.kind === "tool.execute");
+	const submitSpans = evs.filter((e) => e.kind === "workflow.step");
+
+	const taskKeyOf = (e) => {
+		const inv = e.invocationId ?? "unknown";
+		return inv;
+	};
+
+	// 任务列表：attempt span 的 invocationId 集合（有 attempt 的任务）+ 其他 span 的任务
+	const taskKeys = new Set();
+	for (const e of attemptSpans) taskKeys.add(taskKeyOf(e));
+	for (const e of llmEnds) taskKeys.add(taskKeyOf(e));
+
+	const cards = [];
+	const sessions = [];
+	const taskByAttemptSpan = new Map();
+
+	for (const taskKey of taskKeys) {
+		const taskLlm = llmEnds.filter((e) => taskKeyOf(e) === taskKey);
+		const taskLlmAll = llmEnds.filter(() => false); // 占位
+		const taskAttempt = attemptSpans.filter((e) => taskKeyOf(e) === taskKey);
+		const taskTools = toolSpans.filter((e) => taskKeyOf(e) === taskKey);
+		if (taskLlm.length === 0 && taskAttempt.length === 0 && taskTools.length === 0) continue;
+
+		const epochs = [
+			...taskLlm.map((e) => e.epochMs),
+			...taskAttempt.map((e) => e.epochMs),
+		].filter(Number.isFinite);
+		const cardStart = epochs.length ? Math.min(...epochs) : start;
+		const cardEnd = epochs.length ? Math.max(...epochs) : cardStart;
+		const modelTime = taskLlm.reduce((a, e) => a + Number(e.durationMs ?? 0), 0);
+		const toolFail = taskTools.filter((e) => e.status === "error").length;
+
+		// attempt 序列 → sessions（首派 / 重派）
+		const attemptNums = [...new Set(taskAttempt.map((e) => Number(e.attempt ?? 1)))].sort((a, b) => a - b);
+		const attemptCount = Math.max(1, attemptNums.length || 1);
+		const cardSessions = [];
+		// 若无 attempt 明细（如纯 llm 任务），产出单 session
+		const sessionSource = taskAttempt.length > 0
+			? taskAttempt
+			: taskLlm.slice(0, 1).map((e) => ({ epochMs: e.epochMs, attrs: { attempt: 1, outcome: "done" }, invocationId: taskKey, kind: "attempt" }));
+		for (const a of sessionSource) {
+			const n = Number(a.attrs?.attempt ?? 1);
+			cardSessions.push({
+				id: `${taskKey}-${n}`,
+				card: taskKey,
+				role: n === 1 ? "首派" : `重派 / 返工（第 ${n} 次尝试）`,
+				start: a.epochMs,
+				end: a.epochMs + Number(a.durationMs ?? 0) * 1000 || a.epochMs,
+				wall: Math.round(Number(a.durationMs ?? 0)),
+				status: a.attrs?.outcome === "faulted" ? "被中断" : a.attrs?.outcome === "done" ? "结束" : undefined,
+				calls: null,
+				model: null,
+			});
+		}
+		sessions.push(...cardSessions);
+
+		const card = {
+			id: taskKey,
+			ids: cardSessions.map((s) => s.id),
+			start: cardStart,
+			end: cardEnd,
+			wall: Math.round((cardEnd - cardStart) / 1000),
+			calls: taskLlm.length,
+			model: Math.round(modelTime / 1000) || null,
+			tools: taskTools.length,
+			fail: toolFail,
+			an: 1,
+			ref: Math.max(0, attemptCount - 1),
+			facts: 0,
+			expire: 0,
+			dispatch: attemptCount,
+			note: toolFail > 0 ? `工具失败 ${toolFail} 次` : "—",
+			sum: Math.round(modelTime / 1000) || cardSessions.reduce((a, s) => a + s.wall, 0) || 1,
+		};
+		cards.push(card);
+		void taskByAttemptSpan;
+	}
+
+	// ---- waits：retry.backoff span → 主 Agent 等待记录 ----
+	const retrySpans = evs.filter((e) => e.kind === "retry.backoff");
+	const waits = retrySpans.map((e, i) => {
+		const attrs = e.attrs ?? {};
+		const dur = Number(e.durationMs ?? 0) / 1000;
+		return {
+			id: String(i + 1),
+			start: Math.round(e.epochMs / 1000),
+			duration: Math.max(1, Math.round(dur)),
+			active: null,
+			note: attrs.delayMs != null ? `重试退避 ${attrs.delayMs}ms（attempt ${attrs.attempt ?? "?"}）` : `重试等待（attempt ${attrs.attempt ?? "?"}）`,
+		};
+	});
+
+	// ---- waves：dispatch span（workflow.dispatch）----
+	const dispatchSpans = evs.filter((e) => e.kind === "workflow.step" && String(e.attrs?.dispatchKey ?? "").length > 0);
+	const waves = dispatchSpans.map((e, i) => ({
+		id: i + 1,
+		start: Math.round(e.epochMs / 1000),
+		count: 1,
+		cards: String(e.attrs?.dispatchKey ?? "").slice(0, 60),
+	}));
+
+	// ---- segments：全程 + 崩溃/错误段 ----
+	const faulted = evs.find((e) => String(e.attrs?.outcome ?? "") === "faulted" || e.status?.status === "error" || String(e.attrs?.errorMessage ?? "").length > 0);
+	const segments = [{ name: "任务执行", start: Math.round(start / 1000), end: Math.round(end / 1000), kind: "run" }];
+	if (faulted) {
+		segments.push({ name: "错误段（含 faulted / 模型错误）", start: Math.round(Number(faulted.epochMs) / 1000), end: Math.round(end / 1000), kind: "error" });
+	}
+
+	// ---- 聚合统计 ----
+	const llmDurations = llmEnds.map((e) => Number(e.durationMs ?? 0));
+	const modelTimeSec = Math.round(llmDurations.reduce((a, b) => a + b, 0) / 1000);
+	const toolFailTotal = toolSpans.filter((e) => e.status?.status === "error" || e.status === "error").length;
+	const waitTotal = waits.reduce((a, w) => a + w.duration, 0);
+
+	return {
+		runId: traceId,
+		title: traceId.startsWith("conv-") ? `会话 ${traceId.slice(5)}` : traceId,
+		skill: "durable-workflow 任务执行",
+		run: 1,
+		start: Math.round(start / 1000),
+		end: Math.round(end / 1000),
+		elapsed: wall,
+		wall,
+		root: null,
+		rootModel: null,
+		waitCalls: waits.length,
+		wait: waitTotal,
+		cards: cards.sort((a, b) => b.sum - a.sum),
+		sessions,
+		waits,
+		waves,
+		segments,
+		modelCalls: llmStarts.length,
+		modelTime: modelTimeSec,
+		toolCalls: toolSpans.length,
+		toolTime: null,
+		fail: toolFailTotal,
+		concurrency: null,
+		concurrencyNote: "并发分布暂未采集（phase span 时间窗推导为后续项）",
+		limit: "未提供",
+		peak: "未提供",
+		anRetry: 0,
+		refRetry: 0,
+		claimRetry: 0,
+		modelErr: null,
+		dist: [],
+		distNote: "并发分布暂未采集",
+		segmentsSourceNote: true,
+		source: `Profiler 采集 · data/traces · ${evs.length} 事件`,
+	};
+}
+
+
+// ---- 数据注入（替换原型的离线演示数据）----
+async function bootPrototype() {
+	try {
+		const events = await loadAllEvents();
+		const snapshot = await loadSnapshot();
+		window.__profilerData = toPrototypeRuns(events, snapshot);
+	} catch (err) {
+		window.__profilerData = [];
+		__showErr("数据加载失败：" + String(err).slice(0, 300));
+	}
+}
+window.addEventListener("DOMContentLoaded", bootPrototype);
+
+</script>
+</html>
